@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+{% block title %}Daftar Akun - LaporFasil{% endblock %}
+
+{% block content %}
+<style>
+/* AUTH PAGES STYLING (MATCHING DESIGN SPEC) */
+.auth-page-container {
+  min-height: calc(100vh - 220px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 30px 16px;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1.5px, transparent 1.5px);
+  background-size: 24px 24px;
+}
+
+.auth-badge-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(190, 242, 100, 0.12);
+  border: 1px solid rgba(190, 242, 100, 0.3);
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #BEF264;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 18px;
+}
+
+.auth-box {
+  width: 100%;
+  max-width: 430px;
+  background: radial-gradient(ellipse 85% 65% at 75% 112%, rgba(45, 212, 191, 0.25), rgba(163, 230, 53, 0.12) 50%, transparent 78%), #171A18;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 26px;
+  padding: 40px 34px;
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  position: relative;
+}
+
+.auth-heading {
+  font-size: 26px;
+  font-weight: 800;
+  color: #FFFFFF;
+  margin: 0 0 8px;
+  letter-spacing: -0.02em;
+}
+
+.auth-subheading {
+  font-size: 14px;
+  color: #A1A1AA;
+  margin: 0 0 26px;
+  line-height: 1.5;
+}
+
+.auth-field {
+  background: rgba(9, 9, 13, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  padding: 10px 16px;
+  margin-bottom: 14px;
+  transition: all 0.2s ease;
+}
+
+.auth-field:focus-within {
+  border-color: #BEF264;
+  box-shadow: 0 0 0 3px rgba(190, 242, 100, 0.18);
+  background: #0E110F;
+}
+
+.auth-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #8E8E9E;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  display: block;
+  margin-bottom: 3px;
+}
+
+.auth-input {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  color: #FFFFFF !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  width: 100% !important;
+  outline: none !important;
+  box-shadow: none !important;
+  font-family: inherit;
+}
+
+.auth-input::placeholder {
+  color: #52525B;
+}
+
+.btn-auth-primary {
+  width: 100%;
+  background: linear-gradient(135deg, #5EEAD4 0%, #BEF264 100%);
+  color: #0B110E;
+  font-weight: 700;
+  font-size: 15px;
+  padding: 13px;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 18px rgba(94, 234, 212, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 18px;
+}
+
+.btn-auth-primary:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 24px rgba(190, 242, 100, 0.38);
+}
+
+.btn-auth-secondary {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 12px;
+  border-radius: 12px;
+  text-align: center;
+  text-decoration: none;
+  display: block;
+  margin-top: 10px;
+  transition: all 0.15s ease;
+  box-sizing: border-box;
+}
+
+.btn-auth-secondary:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #FFFFFF;
+}
+
+.auth-skip {
+  color: #8E8E9E;
+  font-size: 13px;
+  text-decoration: none;
+  text-align: center;
+  display: block;
+  margin-top: 22px;
+  transition: color 0.15s ease;
+}
+
+.auth-skip:hover {
+  color: #FFFFFF;
+}
+
+.auth-error {
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin-bottom: 20px;
+  color: #FCA5A5;
+  font-size: 13px;
+}
+
+.auth-hints {
+  font-size: 11px;
+  color: #8E8E9E;
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+/* LIGHT THEME OVERRIDES */
+[data-theme="light"] .auth-box {
+  background: radial-gradient(ellipse 85% 65% at 75% 112%, rgba(45, 212, 191, 0.14), rgba(163, 230, 53, 0.1) 50%, transparent 78%), #FFFFFF;
+  border: 1px solid rgba(15, 23, 19, 0.09);
+  box-shadow: 0 20px 50px rgba(15, 23, 19, 0.08);
+}
+[data-theme="light"] .auth-badge-top {
+  background: #EAF0EC;
+  border: 1px solid rgba(13, 148, 136, 0.28);
+  color: #0F766E;
+}
+[data-theme="light"] .auth-heading {
+  color: #0F1713;
+}
+[data-theme="light"] .auth-subheading {
+  color: #5C6B63;
+}
+[data-theme="light"] .auth-field {
+  background: #F3F6F4;
+  border: 1px solid rgba(15, 23, 19, 0.12);
+}
+[data-theme="light"] .auth-field:focus-within {
+  background: #FFFFFF;
+  border-color: #0D9488;
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+}
+[data-theme="light"] .auth-label {
+  color: #4B5952;
+}
+[data-theme="light"] .auth-input {
+  color: #0F1713 !important;
+}
+[data-theme="light"] .auth-input::placeholder {
+  color: #94A3B8;
+}
+[data-theme="light"] .btn-auth-primary {
+  background: linear-gradient(135deg, #2DD4BF 0%, #BEF264 100%);
+  color: #0B110E;
+  box-shadow: 0 4px 18px rgba(45, 212, 191, 0.25);
+}
+[data-theme="light"] .btn-auth-primary:hover {
+  filter: brightness(0.96);
+  color: #0B110E;
+}
+[data-theme="light"] .btn-auth-secondary {
+  background: #FFFFFF;
+  border-color: rgba(15, 23, 42, 0.14);
+  color: #09090B;
+}
+[data-theme="light"] .btn-auth-secondary:hover {
+  background: #F4F4F8;
+  border-color: #09090B;
+  color: #09090B;
+}
+[data-theme="light"] .auth-skip {
+  color: #64748B;
+}
+[data-theme="light"] .auth-skip:hover {
+  color: #09090B;
+}
+</style>
+
+<div class="auth-page-container">
+  <div style="text-align:center; width:100%; max-width:430px;">
+    
+    <div class="auth-badge-top">
+      <span>LAPORFASIL</span> • <span>SISTEM KAMPUS</span>
+    </div>
+
+    <div class="auth-box" style="text-align:left;">
+      <h1 class="auth-heading">Buat Akun Baru</h1>
+      <p class="auth-subheading">Daftar untuk menyampaikan aspirasi &amp; memantau fasilitas kampus</p>
+
+      {% if form.errors %}
+      <div class="auth-error">
+        {% for field, errors in form.errors.items %}
+          {% for err in errors %}
+            <div>• {{ err }}</div>
+          {% endfor %}
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'daftar' %}">
+        {% csrf_token %}
+
+        <div class="auth-field">
+          <label for="id_username" class="auth-label">Username</label>
+          <input type="text" name="username" id="id_username" class="auth-input" value="{{ form.username.value|default:'' }}" placeholder="Masukkan username pilihan Anda" autofocus required autocomplete="username">
+        </div>
+
+        <div class="auth-field">
+          <label for="id_password1" class="auth-label">Kata Sandi</label>
+          <input type="password" name="password1" id="id_password1" class="auth-input" placeholder="Minimal 8 karakter" required autocomplete="new-password">
+        </div>
+
+        <div class="auth-field">
+          <label for="id_password2" class="auth-label">Konfirmasi Kata Sandi</label>
+          <input type="password" name="password2" id="id_password2" class="auth-input" placeholder="Ulangi kata sandi di atas" required autocomplete="new-password">
+        </div>
+
+        <button type="submit" class="btn-auth-primary">Daftar Sekarang</button>
+        <a href="{% url 'login' %}" class="btn-auth-secondary">Sudah punya akun? Masuk</a>
+      </form>
+
+      <a href="{% url 'beranda' %}" class="auth-skip">Lanjut sebagai tamu</a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

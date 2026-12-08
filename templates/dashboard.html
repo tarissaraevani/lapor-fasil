@@ -1,0 +1,715 @@
+{% extends "base.html" %}
+{% load static lapor_tags %}
+{% block title %}Dashboard Manajemen Staf - LaporFasil{% endblock %}
+
+{% block content %}
+<style>
+.staff-report-card {
+  display: flex;
+  gap: 22px;
+  align-items: stretch;
+  padding: 22px;
+}
+.staff-media-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 176px;
+  flex-shrink: 0;
+}
+.staff-slot {
+  position: relative;
+  height: 112px;
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.staff-slot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.staff-slot-before {
+  background: rgba(239, 68, 68, 0.09);
+  border: 1px solid rgba(239, 68, 68, 0.24);
+  color: #F87171;
+}
+[data-theme="light"] .staff-slot-before {
+  background: rgba(239, 68, 68, 0.06);
+  border-color: rgba(239, 68, 68, 0.22);
+  color: #DC2626;
+}
+.staff-slot-after {
+  background: rgba(16, 185, 129, 0.09);
+  border: 1px solid rgba(16, 185, 129, 0.24);
+  color: #34D399;
+}
+[data-theme="light"] .staff-slot-after {
+  background: rgba(16, 185, 129, 0.06);
+  border-color: rgba(16, 185, 129, 0.22);
+  color: #059669;
+}
+.staff-slot-pill {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+  background: rgba(17, 17, 23, 0.88);
+  color: #FAFAFA;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+[data-theme="light"] .staff-slot-pill {
+  background: rgba(255, 255, 255, 0.95);
+  color: #09090B;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+.staff-content-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.staff-update-box {
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  border-radius: 10px;
+  font-size: 13px;
+  color: #D1FAE5;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 1.45;
+}
+[data-theme="light"] .staff-update-box {
+  background: rgba(16, 185, 129, 0.09);
+  border-color: rgba(16, 185, 129, 0.22);
+  color: #065F46;
+}
+@media (max-width: 720px) {
+  .staff-report-card {
+    flex-direction: column;
+    gap: 16px;
+    padding: 18px;
+  }
+  .staff-media-col {
+    width: 100%;
+    flex-direction: row;
+  }
+  .staff-slot {
+    flex: 1;
+    height: 104px;
+  }
+}
+</style>
+
+<!-- HEADER DASHBOARD -->
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; margin-bottom:20px;">
+  <div>
+    <h1 style="margin:0 0 6px;">Dashboard Manajemen Staf</h1>
+    <p class="mu" style="margin:0;">Kelola laporan fasilitas, kebersihan, keamanan, pantau status pengerjaan, dan unggah bukti hasil penanganan.</p>
+  </div>
+  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    <a href="{% url 'kelola_pengumuman' %}" class="btn sm btn-primary" style="display:inline-flex; align-items:center; gap:6px;" title="Kelola, publikasikan, edit, dan hapus jadwal info pemeliharaan">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      Info Pemeliharaan
+    </a>
+    <a href="{% url 'ekspor_csv' %}" class="btn sm" style="background:#059669; border-color:#059669; color:#FFFFFF; display:inline-flex; align-items:center; gap:6px;" title="Unduh rekap seluruh data laporan dalam format CSV / Excel">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Ekspor CSV / Excel
+    </a>
+    <a href="{% url 'qr_daftar' %}" class="btn sm alt" style="display:inline-flex; align-items:center; gap:6px;" title="Daftar dan cetak kode QR ruangan">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3"/><rect width="7" height="7" x="14" y="3"/><rect width="7" height="7" x="14" y="14"/><rect width="7" height="7" x="3" y="14"/></svg>
+      QR Ruangan
+    </a>
+    <a href="{% url 'buat' %}" class="btn sm alt" style="display:inline-flex; align-items:center; gap:6px;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Buat Laporan Baru
+    </a>
+  </div>
+</div>
+
+<!-- STATISTIK KARTU UTAMA -->
+<div class="grid" style="grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; margin-bottom:24px;">
+  <a href="{% url 'dashboard' %}" class="card card-hover ambient-cobalt" style="text-decoration:none; color:inherit; display:block;">
+    <p class="mu" style="font-size:12px; font-weight:700; text-transform:uppercase;">Total Laporan</p>
+    <p class="num" style="color:var(--ink);">{{ total_n }}</p>
+    <small class="mu">{{ aktif_n }} aktif saat ini</small>
+  </a>
+  <a href="{% url 'dashboard' %}?status=dilaporkan" class="card card-hover ambient-violet" style="text-decoration:none; color:inherit; display:block;">
+    <p class="mu" style="font-size:12px; font-weight:700; text-transform:uppercase;">Perlu Penanganan</p>
+    <p class="num" style="color:var(--ink);">{{ dilaporkan_n }}</p>
+    <small class="mu">Status Dilaporkan</small>
+  </a>
+  <a href="{% url 'dashboard' %}?status=dikerjakan" class="card card-hover ambient-amber" style="text-decoration:none; color:inherit; display:block;">
+    <p class="mu" style="font-size:12px; font-weight:700; text-transform:uppercase;">Sedang Dikerjakan</p>
+    <p class="num" style="color:#84CC16;">{{ dikerjakan_n }}</p>
+    <small class="mu">Dalam proses teknisi/CS</small>
+  </a>
+  <a href="{% url 'dashboard' %}?status=selesai" class="card card-hover ambient-emerald" style="text-decoration:none; color:inherit; display:block;">
+    <p class="mu" style="font-size:12px; font-weight:700; text-transform:uppercase;">Selesai Diperbaiki</p>
+    <p class="num" style="color:#10B981;">{{ selesai_n }}</p>
+    <small class="mu">{% if rata_rating %}Rating: {{ rata_rating }}/5 ({{ rating_count }} ulasan){% else %}Kondisi normal{% endif %}</small>
+  </a>
+  <a href="{% url 'dashboard' %}?urgensi=3" class="card card-hover ambient-amber" style="text-decoration:none; color:inherit; display:block;">
+    <p class="mu" style="font-size:12px; font-weight:700; text-transform:uppercase;">Prioritas Mendesak</p>
+    <p class="num" style="color:#EF4444;">{{ mendesak_n }}</p>
+    <small class="mu">Skor prioritas &ge; 80</small>
+  </a>
+  <div class="card ambient-plum">
+    <p class="mu" style="font-size:12px; font-weight:700; text-transform:uppercase;">Rata-rata Waktu</p>
+    <p class="num" style="color:var(--ink);">{{ rata }} <span style="font-size:15px; font-weight:500;">hari</span></p>
+    <small class="mu">Durasi penanganan</small>
+  </div>
+</div>
+
+<!-- FILTER & PENCARIAN -->
+<div class="card" style="margin-bottom:24px; padding:18px;">
+  <form method="get" action="{% url 'dashboard' %}" style="margin:0;">
+    <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-bottom:14px;">
+      <div style="flex:2; min-width:220px;">
+        <input type="text" name="q" value="{{ q }}" placeholder="Cari judul, fasilitas, ruangan, atau gedung..." style="height:42px;">
+      </div>
+      <div style="flex:1; min-width:140px;">
+        <select name="status" style="height:42px;">
+          <option value="">Semua Status</option>
+          {% for code, label in status_list %}
+          <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="flex:1; min-width:140px;">
+        <select name="kategori" style="height:42px;">
+          <option value="">Semua Kategori</option>
+          {% for code, label in kategori_list %}
+          <option value="{{ code }}" {% if kategori_filter == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="flex:1; min-width:130px;">
+        <select name="urgensi" style="height:42px;">
+          <option value="">Semua Urgensi</option>
+          {% for code, label in urgensi_list %}
+          <option value="{{ code }}" {% if urgensi_filter == code|stringformat:"i" %}selected{% endif %}>Urgensi {{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="submit" class="btn sm" style="height:42px; line-height:42px; padding:0 16px;">Terapkan Filter</button>
+        {% if q or status_filter or kategori_filter or urgensi_filter %}
+        <a href="{% url 'dashboard' %}" class="btn sm alt" style="height:42px; line-height:40px; padding:0 14px;">Reset</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Quick Status Tabs -->
+    <div class="chips" style="margin:0;">
+      <a class="chip {% if not status_filter %}on{% endif %}" href="{% url 'dashboard' %}{% if q %}?q={{ q }}{% endif %}">Semua ({{ total_n }})</a>
+      <a class="chip {% if status_filter == 'dilaporkan' %}on{% endif %}" href="?status=dilaporkan{% if q %}&q={{ q }}{% endif %}">Dilaporkan ({{ dilaporkan_n }})</a>
+      <a class="chip {% if status_filter == 'diverifikasi' %}on{% endif %}" href="?status=diverifikasi{% if q %}&q={{ q }}{% endif %}">Diverifikasi ({{ diverifikasi_n }})</a>
+      <a class="chip {% if status_filter == 'dikerjakan' %}on{% endif %}" href="?status=dikerjakan{% if q %}&q={{ q }}{% endif %}">Dikerjakan ({{ dikerjakan_n }})</a>
+      <a class="chip {% if status_filter == 'selesai' %}on{% endif %}" href="?status=selesai{% if q %}&q={{ q }}{% endif %}">Selesai ({{ selesai_n }})</a>
+    </div>
+  </form>
+</div>
+
+<!-- DENAH LOKASI LAPORAN UNTUK STAF -->
+<section class="card" style="padding:18px; margin-bottom:24px;" aria-labelledby="staff-issue-map-title">
+  <style>
+    .staff-floor-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:14px 0; }
+    .staff-floor-tabs { display:flex; gap:6px; flex-wrap:wrap; }
+    .staff-floor-tabs button, .staff-floor-zoom button { border:1px solid var(--ln); background:var(--surface-subtle); color:var(--ink); border-radius:8px; padding:7px 11px; cursor:pointer; min-height:34px; box-shadow:none; font-size:12.5px; }
+    .staff-floor-tabs button[aria-selected="true"] { border-color:#BEF264; background:#BEF264; color:#0B110E; font-weight:700; }
+    .staff-floor-controls { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .staff-floor-controls input { max-width:220px; background:var(--input-bg); border:1px solid var(--input-border); color:var(--input-text); border-radius:8px; padding:8px 10px; }
+    .staff-floor-grid { display:grid; grid-template-columns:minmax(0, 1fr) 240px; gap:14px; align-items:start; }
+    .staff-floor-scroll { border:1px solid var(--ln); border-radius:12px; overflow:auto; background:var(--map-bg); scrollbar-width:none; -ms-overflow-style:none; }
+    .staff-floor-scroll::-webkit-scrollbar { display:none; }
+    .staff-floor-svg { display:block; width:100%; height:auto; transition:width .15s ease; }
+    .staff-floor-room { cursor:pointer; }
+    .floor-room { cursor:pointer; }
+    .floor-room.search-dim { opacity:.22; }
+    .floor-room.search-match rect, .floor-room.search-match path { stroke:#0D9488; stroke-width:3; }
+    .staff-floor-side { border:1px solid var(--ln); border-radius:12px; padding:12px; max-height:430px; overflow:auto; background:var(--surface-subtle); scrollbar-width:none; -ms-overflow-style:none; }
+    .staff-floor-side::-webkit-scrollbar { display:none; }
+    .staff-room-list { display:flex; flex-direction:column; gap:4px; }
+    .staff-room-list button { text-align:left; border:0; border-radius:8px; padding:7px 10px; background:transparent; color:var(--ink); cursor:pointer; min-height:0; box-shadow:none; font-weight:500; font-size:13px; justify-content:flex-start; }
+    @media (max-width:760px) { .staff-floor-grid { grid-template-columns:1fr; } .staff-floor-side { max-height:240px; } }
+  </style>
+  <div>
+    <h2 id="staff-issue-map-title" style="margin:0; font-size:18px;">Denah Lokasi Laporan Staf</h2>
+    <p class="mu" style="margin:4px 0 0;">Pilih lantai dan pin laporan untuk melihat ringkasan atau membuka detail penanganan.</p>
+  </div>
+  <div class="staff-floor-toolbar">
+    <div id="staff-issues-floor-tabs" class="staff-floor-tabs" role="tablist" aria-label="Pilih lantai">
+      {% for value, label in floor_choices %}
+      <button type="button" role="tab" data-floor="{{ value }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}">{{ label }}</button>
+      {% endfor %}
+    </div>
+    <div class="staff-floor-controls">
+      <label for="staff-issue-room-search" class="mu">Cari ruang</label>
+      <input id="staff-issue-room-search" type="search" placeholder="Nama atau kode ruang">
+      <div class="staff-floor-zoom" aria-label="Kontrol zoom denah">
+        <button type="button" data-staff-map-zoom="-1" aria-label="Perkecil denah">−</button>
+        <button type="button" data-staff-map-zoom="1" aria-label="Perbesar denah">+</button>
+      </div>
+    </div>
+  </div>
+  <p id="staff-issue-map-count" class="mu" role="status" style="margin:0 0 10px;"></p>
+  <div class="staff-floor-grid">
+    <div class="staff-floor-scroll">
+      <svg id="staff-issues-map" class="staff-floor-svg" role="img" aria-label="Denah interaktif lokasi laporan staf"></svg>
+    </div>
+    <aside class="staff-floor-side">
+      <div aria-live="polite">
+        <h3 id="staff-issue-selection-title" style="margin-top:0;">Pilih ruang atau pin laporan</h3>
+        <p id="staff-issue-selection-description" class="mu" style="margin:0 0 12px;">Pilih ruang pada denah atau pilih pin untuk membuka ringkasan laporan.</p>
+        <a id="staff-issue-selection-link" href="#" style="display:none;">Lihat laporan</a>
+      </div>
+      <hr style="border:0; border-top:1px solid var(--ln); margin:14px 0;">
+      <h3 style="margin-top:0;">Ruang &amp; fasilitas</h3>
+      <div id="staff-issue-room-list" class="staff-room-list"></div>
+    </aside>
+  </div>
+  <p id="staff-issue-map-message" class="mu" role="status" style="margin:10px 0 0;"></p>
+</section>
+
+<!-- DAFTAR LAPORAN UNTUK STAF -->
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+  <h2 style="margin:0;">Daftar Laporan Fasilitas & Kebersihan ({{ total_hasil }})</h2>
+  <span class="mu" style="font-size:13px;">Diurutkan otomatis: Prioritas perbaikan tertinggi di atas</span>
+</div>
+
+<div style="display:flex; flex-direction:column; gap:16px; margin-bottom:32px;">
+  {% for l in laporan_list %}
+  <div class="card card-hover staff-report-card">
+
+    <!-- KOLOM KIRI: FOTO ATAS BAWAH (SEBELUM & SESUDAH) -->
+    <div class="staff-media-col">
+      <!-- Atas: Sebelum -->
+      {% if l.foto %}
+      <a href="{% url 'detail' l.pk %}" class="staff-slot staff-slot-before" title="Lihat foto kondisi awal">
+        <span class="staff-slot-pill">Sebelum</span>
+        <img src="{{ l.foto.url }}" alt="Sebelum: {{ l.judul }}">
+      </a>
+      {% else %}
+      <div class="staff-slot staff-slot-before" title="Belum ada foto kondisi awal">
+        <span class="staff-slot-pill">Sebelum</span>
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      </div>
+      {% endif %}
+
+      <!-- Bawah: Sesudah -->
+      {% if l.foto_perbaikan %}
+      <a href="{% url 'detail' l.pk %}" class="staff-slot staff-slot-after" title="Lihat foto hasil penanganan">
+        <span class="staff-slot-pill">Sesudah</span>
+        <img src="{{ l.foto_perbaikan.url }}" alt="Sesudah: {{ l.judul }}">
+      </a>
+      {% else %}
+      <div class="staff-slot staff-slot-after" title="Belum ada foto hasil penanganan">
+        <span class="staff-slot-pill">Sesudah</span>
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- KOLOM KANAN: DETAIL & AKSI STAF -->
+    <div class="staff-content-col">
+      <!-- Baris Atas: Kategori, ID & Pills -->
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--mu);">
+            {{ l.get_kategori_display }}
+          </span>
+          <span class="mu" style="font-size:12px;">&bull; ID #{{ l.pk }} &bull; {{ l.pendukung.count }} dukungan</span>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <span class="pill skor" style="font-size:11px;">Skor {{ l.skor }}</span>
+          <span class="badge urgensi-{{ l.urgensi }}" style="border-radius:999px; padding:4px 10px;">Urgensi {{ l.get_urgensi_display }}</span>
+          <span class="pill s-{{ l.status }}" style="font-size:11px;">{{ l.get_status_display }}</span>
+        </div>
+      </div>
+
+      <!-- Judul -->
+      <h3 style="margin:2px 0 8px; font-size:19px; font-weight:800; line-height:1.3; letter-spacing:-0.015em;">
+        <a href="{% url 'detail' l.pk %}" style="text-decoration:none; color:var(--ink);">{{ l.judul }}</a>
+      </h3>
+
+      <!-- Lokasi, Pelapor, Tanggal -->
+      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:10px; font-size:13px; color:var(--mu);">
+        <span style="display:inline-flex; align-items:center; gap:4px;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          <strong style="color:var(--ink);">{{ l.lokasi.nama }}</strong>
+          <span>({{ l.lokasi.gedung }})</span>
+        </span>
+        <span>&bull;</span>
+        <span>{{ l|pelapor_untuk:user }}</span>
+        <span>&bull;</span>
+        <span>{{ l.dibuat|date:"d M Y, H:i" }}</span>
+        <span>&bull;</span>
+        <span>{{ l.komentar.count }} tanggapan</span>
+        {% if l.target_selesai %}
+        <span>&bull;</span>
+        <strong style="color:var(--primary);">Target: {{ l.target_selesai|date:"d M Y" }}</strong>
+        {% endif %}
+      </div>
+
+      <!-- Deskripsi -->
+      <p style="margin:0; font-size:14px; color:var(--ink-secondary); opacity:0.9; line-height:1.55;">
+        {{ l.deskripsi|truncatechars:180 }}
+      </p>
+
+      <!-- Catatan Tindakan Petugas -->
+      {% if l.catatan_perbaikan or l.foto_perbaikan %}
+      <div class="staff-update-box">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-top:2px;"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+        <div style="flex:1;">
+          <strong style="color:#10B981;">Catatan petugas:</strong>
+          {{ l.catatan_perbaikan|default:"Fasilitas telah diperiksa dan ditangani." }}
+          {% if l.petugas %}<span style="opacity:0.75;"> (oleh {{ l.petugas.username }})</span>{% endif %}
+          {% if l.selesai_pada %}<span style="opacity:0.75;"> &bull; {{ l.selesai_pada|date:"d M Y H:i" }}</span>{% endif %}
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Baris Aksi Bawah Staf -->
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:auto; padding-top:14px; border-top:1px solid var(--ln); margin-top:16px;">
+        <form method="post" action="{% url 'ubah_status' l.pk %}" style="display:flex; align-items:center; gap:8px; margin:0;" enctype="multipart/form-data">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <label for="status-{{ l.pk }}" style="font-size:13px; font-weight:600; margin:0; color:var(--mu);">Status:</label>
+          <select id="status-{{ l.pk }}" name="status" style="width:auto; padding:6px 10px; font-size:13px; border-radius:10px; height:36px;">
+            {% for code, label in status_list %}
+            <option value="{{ code }}" {% if code == l.status %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn sm alt" style="height:36px; padding:0 14px; border-radius:10px;">Update</button>
+        </form>
+
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <button type="button" onclick="openModal('{{ l.pk }}', '{{ l.judul|escapejs }}', '{{ l.lokasi|escapejs }}', '{{ l.status }}', '{{ l.catatan_perbaikan|escapejs }}', '{{ l.target_selesai|date:'Y-m-d'|default:'' }}')" class="btn sm btn-primary" style="height:36px; padding:0 14px; border-radius:10px; display:inline-flex; align-items:center; gap:6px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            Upload Hasil
+          </button>
+          <a href="{% url 'upload_perbaikan' l.pk %}" class="btn sm alt" style="height:36px; padding:0 12px; border-radius:10px;" title="Form halaman penuh">
+            Form Lengkap
+          </a>
+          <a href="{% url 'detail' l.pk %}" style="font-size:13.5px; font-weight:700; color:var(--accent-cyan); text-decoration:none; padding:0 6px;">
+            Detail &rarr;
+          </a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  {% empty %}
+  <div class="card" style="text-align:center; padding:36px 20px;">
+    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--mu); margin-bottom:8px;"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+    <h3 style="margin:0 0 6px;">Tidak ada laporan yang sesuai kriteria</h3>
+    <p class="mu" style="margin:0 0 16px;">Silakan sesuaikan filter status, kategori, atau kata kunci pencarian Anda.</p>
+    <a href="{% url 'dashboard' %}" class="btn sm">Tampilkan Semua Laporan</a>
+  </div>
+  {% endfor %}
+</div>
+
+{% if page_obj and page_obj.paginator.num_pages > 1 %}
+<nav class="pagination-bar" style="margin-bottom:28px;" aria-label="Navigasi Halaman Dashboard">
+  <span class="mu" style="font-size:13px;">
+    Halaman <strong style="color:var(--ink);">{{ page_obj.number }}</strong> dari <strong style="color:var(--ink);">{{ page_obj.paginator.num_pages }}</strong> ({{ total_hasil }} laporan)
+  </span>
+  <div class="pagination-links">
+    {% if page_obj.has_previous %}
+    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if kategori_filter %}&kategori={{ kategori_filter }}{% endif %}{% if urgensi_filter %}&urgensi={{ urgensi_filter }}{% endif %}{% if q %}&q={{ q }}{% endif %}">&larr; Sebelumnya</a>
+    {% endif %}
+    {% for num in page_obj.paginator.page_range %}
+      {% if num == page_obj.number %}
+      <span class="page-link active">{{ num }}</span>
+      {% elif num >= page_obj.number|add:'-2' and num <= page_obj.number|add:'2' %}
+      <a class="page-link" href="?page={{ num }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if kategori_filter %}&kategori={{ kategori_filter }}{% endif %}{% if urgensi_filter %}&urgensi={{ urgensi_filter }}{% endif %}{% if q %}&q={{ q }}{% endif %}">{{ num }}</a>
+      {% endif %}
+    {% endfor %}
+    {% if page_obj.has_next %}
+    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if kategori_filter %}&kategori={{ kategori_filter }}{% endif %}{% if urgensi_filter %}&urgensi={{ urgensi_filter }}{% endif %}{% if q %}&q={{ q }}{% endif %}">Berikutnya &rarr;</a>
+    {% endif %}
+  </div>
+</nav>
+{% endif %}
+
+<!-- SECTION TIGA KOLOM: STATISTIK LOKASI, GALERI SELESAI, & PENGUMUMAN STAF -->
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(310px, 1fr)); gap:20px; margin-bottom:24px;">
+  
+  <!-- Lokasi dengan Laporan Terbanyak -->
+  <div class="card">
+    <h2 style="margin:0 0 14px; font-size:17px; color:var(--ink);">Lokasi dengan Laporan Aktif Terbanyak</h2>
+    {% for x in per_lokasi %}
+    <div class="row">
+      <span style="width:160px; font-weight:500;">{{ x.nama }}</span>
+      <span class="bar"><i style="width:{{ x.persen }}%"></i></span>
+      <strong style="margin-left:10px;">{{ x.n }}</strong>
+    </div>
+    {% empty %}
+    <p class="mu">Belum ada laporan aktif saat ini.</p>
+    {% endfor %}
+  </div>
+
+  <!-- Galeri Hasil Perbaikan Selesai -->
+  <div class="card">
+    <h2 style="margin:0 0 14px; font-size:17px; color:var(--ink);">Dokumentasi Penanganan Terkini</h2>
+    <div style="display:flex; flex-direction:column; gap:12px;">
+      {% for g in galeri_selesai %}
+      <div style="display:flex; gap:12px; align-items:center; padding-bottom:10px; border-bottom:1px solid var(--ln);">
+        {% if g.foto_perbaikan %}
+        <img src="{{ g.foto_perbaikan.url }}" alt="{{ g.judul }}" style="width:64px; height:54px; object-fit:cover; border-radius:8px; border:1px solid #059669; flex-shrink:0;">
+        {% elif g.foto %}
+        <img src="{{ g.foto.url }}" alt="{{ g.judul }}" style="width:64px; height:54px; object-fit:cover; border-radius:8px; border:1px solid var(--ln); flex-shrink:0;">
+        {% else %}
+        <div style="width:64px; height:54px; border-radius:8px; background:var(--bg); border:1px solid var(--ln); display:flex; align-items:center; justify-content:center; font-size:10px; color:var(--mu); flex-shrink:0;">
+          No Photo
+        </div>
+        {% endif %}
+        <div style="flex:1; min-width:0;">
+          <a href="{% url 'detail' g.pk %}" style="font-weight:600; text-decoration:none; color:var(--ink); font-size:14px; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+            {{ g.judul }}
+          </a>
+          <p class="mu" style="margin:2px 0 0; font-size:12px;">
+            {{ g.lokasi.nama }} &nbsp;&bull;&nbsp; <span style="color:#059669; font-weight:600;">Selesai</span>
+            {% if g.petugas %} oleh {{ g.petugas.username }}{% endif %}
+          </p>
+        </div>
+      </div>
+      {% empty %}
+      <p class="mu">Belum ada dokumentasi perbaikan yang diunggah.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Ringkasan Info Pemeliharaan -->
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <h2 style="margin:0; font-size:17px; color:var(--ink);">Info Pemeliharaan Kampus</h2>
+      <a href="{% url 'kelola_pengumuman' %}" class="btn sm btn-primary" style="font-size:12px; padding:3px 10px; text-decoration:none;">Kelola &rarr;</a>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      {% for p in pengumuman_list %}
+      <div style="padding:10px 12px; background:var(--bg); border:1px solid var(--ln); border-radius:10px; display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+        <div style="flex:1; min-width:0;">
+          <strong style="font-size:13px; color:var(--ink); display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ p.judul }}</strong>
+          <small class="mu" style="font-size:11px;">{{ p.get_tipe_display }} &bull; {{ p.dibuat|date:"d M Y" }}</small>
+        </div>
+        <a href="{% url 'edit_pengumuman' p.pk %}" style="font-size:12px; color:var(--primary); text-decoration:none; font-weight:600; flex-shrink:0;">Edit</a>
+      </div>
+      {% empty %}
+      <p class="mu" style="font-size:13px; margin:0;">Belum ada info pemeliharaan terbit.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL QUICK UPLOAD HASIL PENANGANAN -->
+<div id="modalPerbaikan" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+  <div class="card" style="width:100%; max-width:540px; max-height:90vh; overflow-y:auto; box-shadow:0 20px 25px -5px rgba(0,0,0,0.2); position:relative;">
+    
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--ln); padding-bottom:12px; margin-bottom:16px;">
+      <h2 style="margin:0; font-size:18px;">Upload Bukti Hasil Penanganan</h2>
+      <button type="button" onclick="closeModal()" style="background:none; border:0; font-size:22px; color:var(--mu); cursor:pointer; line-height:1; min-height:0; padding:4px;">&times;</button>
+    </div>
+
+    <form id="formPerbaikanModal" method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+
+      <div style="margin-bottom:14px; padding:10px 12px; background:var(--bg); border-radius:10px;">
+        <strong id="modalLaporanJudul" style="display:block; font-size:15px; color:var(--ink); margin-bottom:2px;">Judul Laporan</strong>
+        <span id="modalLaporanLokasi" class="mu" style="font-size:13px;">Lokasi</span>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">
+        <div>
+          <label for="modalStatus" style="display:block; font-weight:600; margin-bottom:6px; font-size:13px;">Status Fasilitas:</label>
+          <select id="modalStatus" name="status" style="width:100%; padding:9px 12px; border:1px solid var(--ln); border-radius:10px; font:inherit; background:var(--bg); color:var(--ink);">
+            <option value="selesai">Selesai (Penanganan tuntas)</option>
+            <option value="dikerjakan">Dikerjakan (Sedang dalam proses)</option>
+            <option value="diverifikasi">Diverifikasi (Sudah dicek)</option>
+            <option value="dilaporkan">Dilaporkan (Belum ditindaklanjuti)</option>
+          </select>
+        </div>
+        <div>
+          <label for="modalTarget" style="display:block; font-weight:600; margin-bottom:6px; font-size:13px;">Target Selesai (Opsional):</label>
+          <input type="date" id="modalTarget" name="target_selesai" style="width:100%; padding:9px 12px; border:1px solid var(--ln); border-radius:10px; font:inherit; background:var(--bg); color:var(--ink);">
+        </div>
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <label for="modalFoto" style="display:block; font-weight:600; margin-bottom:6px; font-size:13px;">Unggah Foto Bukti Penanganan (Setelah):</label>
+        <input type="file" id="modalFoto" name="foto_perbaikan" accept="image/*" style="width:100%; padding:9px 12px; border:1px dashed #2F5BEA; border-radius:10px; background:var(--bg);">
+        <small class="mu" style="font-size:11px;">Upload foto fasilitas / kebersihan area yang telah berhasil ditangani.</small>
+      </div>
+
+      <div style="margin-bottom:20px;">
+        <label for="modalCatatan" style="display:block; font-weight:600; margin-bottom:6px; font-size:13px;">Catatan Penanganan / Tindakan Petugas:</label>
+        <textarea id="modalCatatan" name="catatan_perbaikan" rows="3" style="width:100%; padding:9px 12px; border:1px solid var(--ln); border-radius:10px; font:inherit; background:var(--bg); color:var(--ink);" placeholder="Tuliskan tindakan perbaikan atau pembersihan yang telah dilakukan..."></textarea>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" onclick="closeModal()" class="btn alt sm">Batal</button>
+        <button type="submit" class="btn btn-success sm">Simpan & Upload Bukti</button>
+      </div>
+    </form>
+
+  </div>
+</div>
+
+<script>
+function openModal(id, judul, lokasi, status, catatan, target) {
+  var modal = document.getElementById('modalPerbaikan');
+  var form = document.getElementById('formPerbaikanModal');
+  var judulEl = document.getElementById('modalLaporanJudul');
+  var lokasiEl = document.getElementById('modalLaporanLokasi');
+  var statusEl = document.getElementById('modalStatus');
+  var catatanEl = document.getElementById('modalCatatan');
+  var targetEl = document.getElementById('modalTarget');
+
+  form.action = '/laporan/' + id + '/status/';
+  judulEl.textContent = judul;
+  lokasiEl.textContent = lokasi;
+  statusEl.value = (status === 'selesai' || status === 'dikerjakan') ? status : 'selesai';
+  catatanEl.value = catatan || '';
+  targetEl.value = target || '';
+
+  modal.style.display = 'flex';
+}
+
+function closeModal() {
+  document.getElementById('modalPerbaikan').style.display = 'none';
+}
+
+
+window.addEventListener('click', function(e) {
+  var modal = document.getElementById('modalPerbaikan');
+  if (e.target === modal) {
+    closeModal();
+  }
+});
+</script>
+<script src="{% static 'laporan/maps/floor-plans.js' %}"></script>
+{{ map_reports|json_script:"staff-issue-map-data" }}
+<script>
+  (function () {
+    const svg = document.getElementById("staff-issues-map");
+    if (!svg || !window.LaporFasilFloorPlans) return;
+    const reports = JSON.parse(document.getElementById("staff-issue-map-data").textContent);
+    const floorTabs = Array.from(document.querySelectorAll("#staff-issues-floor-tabs [data-floor]"));
+    const countElement = document.getElementById("staff-issue-map-count");
+    const messageElement = document.getElementById("staff-issue-map-message");
+    const roomList = document.getElementById("staff-issue-room-list");
+    const roomSearch = document.getElementById("staff-issue-room-search");
+    const selectionTitle = document.getElementById("staff-issue-selection-title");
+    const selectionDescription = document.getElementById("staff-issue-selection-description");
+    const selectionLink = document.getElementById("staff-issue-selection-link");
+    let zoom = 1;
+    let activeFloor = floorTabs.length ? floorTabs[0].dataset.floor : "D";
+    let activeRooms = [];
+
+    function selectRoom(room) {
+      const needle = room.name.toLocaleLowerCase();
+      const matched = reports.filter(function (report) {
+        return report.floor === activeFloor && (
+          report.lokasi.toLocaleLowerCase().indexOf(needle) !== -1 ||
+          report.judul.toLocaleLowerCase().indexOf(needle) !== -1
+        );
+      });
+      selectionTitle.textContent = room.name;
+      selectionDescription.textContent = "Kode ruang: " + room.id + " · " + matched.length + " laporan terpin cocok di ruang ini.";
+      selectionLink.href = "?q=" + encodeURIComponent(room.name);
+      selectionLink.textContent = "Filter laporan di ruang ini →";
+      selectionLink.style.display = "inline";
+      svg.querySelectorAll(".floor-room").forEach(function (group) {
+        group.classList.toggle("search-match", group.getAttribute("data-room-id") === room.id);
+      });
+    }
+
+    function applySearch() {
+      const query = roomSearch.value.trim().toLocaleLowerCase();
+      const visibleRooms = activeRooms.filter(function (room) {
+        return room.name.trim() &&
+          (room.name + " " + room.id).toLocaleLowerCase().indexOf(query) !== -1;
+      });
+      svg.querySelectorAll(".floor-room").forEach(function (group) {
+        const searchable = (group.getAttribute("data-room-name") + " " + group.getAttribute("data-room-id")).toLocaleLowerCase();
+        const matches = !query || searchable.indexOf(query) !== -1;
+        group.classList.toggle("search-dim", Boolean(query) && !matches);
+        group.classList.toggle("search-match", Boolean(query) && matches);
+      });
+      roomList.replaceChildren();
+      visibleRooms.forEach(function (room) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = room.name + " · " + room.id;
+        button.addEventListener("click", function () { selectRoom(room); });
+        roomList.appendChild(button);
+      });
+      if (!visibleRooms.length) {
+        const empty = document.createElement("p");
+        empty.className = "mu";
+        empty.textContent = "Ruang tidak ditemukan.";
+        roomList.appendChild(empty);
+      }
+    }
+
+    function showFloor(floor) {
+      zoom = 1;
+      activeFloor = floor;
+      floorTabs.forEach(function (tab) {
+        tab.setAttribute("aria-selected", String(tab.dataset.floor === floor));
+      });
+      const floorReports = reports.filter(function (report) { return report.floor === floor; });
+      const activeTab = floorTabs.find(function (tab) { return tab.dataset.floor === floor; });
+      countElement.textContent = floorReports.length + " laporan memiliki pin di " +
+        activeTab.textContent.trim() + " · " + window.LaporFasilFloorPlans.floorNames[floor] + ".";
+      messageElement.textContent = floorReports.length
+        ? ""
+        : "Belum ada pin laporan di lantai ini.";
+      const result = window.LaporFasilFloorPlans.render(svg, floor, floorReports, null, function (report) {
+        selectionTitle.textContent = report.judul;
+        selectionDescription.textContent = report.lokasi + " · Status: " + report.status;
+        selectionLink.href = report.url;
+        selectionLink.textContent = "Lihat laporan";
+        selectionLink.style.display = "inline";
+      });
+      activeRooms = result.rooms;
+      svg.style.width = "100%";
+      roomSearch.value = "";
+      selectionTitle.textContent = "Pilih ruang atau pin laporan";
+      selectionDescription.textContent = "Pilih ruang pada denah atau pilih pin untuk membuka ringkasan laporan.";
+      selectionLink.style.display = "none";
+      applySearch();
+    }
+
+    floorTabs.forEach(function (tab) {
+      tab.addEventListener("click", function () { showFloor(tab.dataset.floor); });
+    });
+    svg.addEventListener("floorroomselect", function (event) { selectRoom(event.detail); });
+    roomSearch.addEventListener("input", applySearch);
+    document.querySelectorAll("[data-staff-map-zoom]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        zoom = Math.max(.75, Math.min(2, zoom + Number(button.dataset.staffMapZoom) * .25));
+        svg.style.width = (zoom * 100) + "%";
+      });
+    });
+    if (floorTabs.length) showFloor(floorTabs[0].dataset.floor);
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,516 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% if edit_mode %}Edit Laporan{% else %}Buat Laporan{% endif %} - LaporFasil{% endblock %}
+
+{% block content %}
+<style>
+.lapor-badge-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(190, 242, 100, 0.12);
+  border: 1px solid rgba(190, 242, 100, 0.3);
+  padding: 4px 14px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #BEF264;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 12px;
+}
+[data-theme="light"] .lapor-badge-top {
+  background: #EAF0EC;
+  border-color: rgba(13, 148, 136, 0.28);
+  color: #0F766E;
+}
+.lapor-form-card {
+  padding: 28px;
+  background: radial-gradient(ellipse 85% 60% at 80% 110%, rgba(45, 212, 191, 0.14), rgba(163, 230, 53, 0.07) 50%, transparent 78%), var(--card-bg);
+  border: 1px solid var(--ln);
+}
+[data-theme="light"] .lapor-form-card {
+  background: radial-gradient(ellipse 85% 60% at 80% 110%, rgba(45, 212, 191, 0.09), rgba(163, 230, 53, 0.07) 50%, transparent 78%), #FFFFFF;
+}
+.lapor-section {
+  padding-bottom: 22px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--ln);
+}
+.lapor-section:last-of-type {
+  padding-bottom: 0;
+  margin-bottom: 0;
+  border-bottom: none;
+}
+.lapor-section-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.lapor-step-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: rgba(190, 242, 100, 0.15);
+  border: 1px solid rgba(190, 242, 100, 0.35);
+  color: #BEF264;
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+[data-theme="light"] .lapor-step-num {
+  background: #EAF0EC;
+  border-color: rgba(13, 148, 136, 0.3);
+  color: #0F766E;
+}
+.lapor-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (max-width: 640px) {
+  .lapor-grid-2 {
+    grid-template-columns: 1fr;
+  }
+  .lapor-form-card {
+    padding: 20px;
+  }
+}
+.lapor-field {
+  margin-bottom: 16px;
+}
+.lapor-field:last-child {
+  margin-bottom: 0;
+}
+.lapor-field label {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--ink);
+}
+.lapor-form-card input[type="text"],
+.lapor-form-card select,
+.lapor-form-card textarea {
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  color: var(--input-text);
+  border-radius: 12px;
+  padding: 11px 14px;
+}
+.lapor-form-card input[type="text"]:focus,
+.lapor-form-card select:focus,
+.lapor-form-card textarea:focus {
+  border-color: #BEF264;
+  box-shadow: 0 0 0 3px rgba(190, 242, 100, 0.18);
+}
+[data-theme="light"] .lapor-form-card input[type="text"]:focus,
+[data-theme="light"] .lapor-form-card select:focus,
+[data-theme="light"] .lapor-form-card textarea:focus {
+  border-color: #0D9488;
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+}
+.lapor-form-card input[type="file"] {
+  padding: 12px 14px;
+  border: 1px dashed rgba(45, 212, 191, 0.45);
+  background: rgba(45, 212, 191, 0.05);
+  border-radius: 12px;
+  color: var(--mu);
+}
+.lapor-map-box {
+  border: 1px solid var(--ln);
+  border-radius: 14px;
+  overflow: auto;
+  background: var(--map-bg);
+}
+.lapor-map-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: crosshair;
+}
+.lapor-anon-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--ln);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.lapor-field-error {
+  color: #FCA5A5;
+  font-size: 12px;
+  margin-top: 5px;
+  font-weight: 500;
+}
+[data-theme="light"] .lapor-field-error {
+  color: #B91C1C;
+}
+.urgensi-selector {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.urgensi-opt {
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
+  color: var(--mu);
+  border-radius: 12px;
+  padding: 10px 8px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  transition: all 0.16s ease;
+}
+.urgensi-opt:hover {
+  border-color: var(--primary-border);
+  color: var(--ink);
+}
+.urgensi-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.urgensi-opt[data-val="1"].active {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.5);
+  color: #34D399;
+}
+.urgensi-opt[data-val="2"].active {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.5);
+  color: #FBBF24;
+}
+.urgensi-opt[data-val="3"].active {
+  background: rgba(239, 68, 68, 0.18);
+  border-color: rgba(239, 68, 68, 0.55);
+  color: #F87171;
+}
+[data-theme="light"] .urgensi-opt[data-val="1"].active { color: #047857; }
+[data-theme="light"] .urgensi-opt[data-val="2"].active { color: #B45309; }
+[data-theme="light"] .urgensi-opt[data-val="3"].active { color: #B91C1C; }
+</style>
+
+<div style="max-width: 780px; margin: auto;">
+  <div class="lapor-badge-top">
+    <span style="display:inline-block; width:7px; height:7px; border-radius:50%; background:currentColor;"></span>
+    {% if edit_mode %}Perbarui Laporan Fasilitas{% else %}Formulir Aspirasi &amp; Pelaporan{% endif %}
+  </div>
+  <h1 style="margin: 0 0 8px;">{% if edit_mode %}Edit Laporan Kampus{% else %}Buat Laporan Kampus{% endif %}</h1>
+  <p class="mu" style="margin-bottom: 22px;">{% if edit_mode %}Perbaiki detail, lokasi denah, atau foto selama laporan masih berstatus Dilaporkan.{% else %}Laporkan fasilitas rusak, tempat kotor/sampah, potensi bahaya keamanan, atau kendala sarana lainnya di kampus.{% endif %}</p>
+
+  {% if duplikat %}
+  <div class="warn">
+    <strong>Terdeteksi laporan serupa di lokasi ini.</strong>
+    <p style="margin: 6px 0 10px;">Sebelum mengirim laporan baru, Anda disarankan mendukung laporan yang sudah ada agar prioritas penanganannya meningkat:</p>
+    <ul style="margin: 0 0 12px; padding-left: 20px;">
+      {% for d in duplikat %}
+      <li>
+        <a href="{% url 'detail' d.pk %}" style="font-weight:600;">{{ d.judul }}</a>
+        <span class="pill s-{{ d.status }}" style="font-size:11px; margin-left:6px;">{{ d.get_status_display }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    <form method="post" enctype="multipart/form-data" style="margin:0;">
+      {% csrf_token %}
+      {% for field in form %}
+        {% if field.name == 'foto' %}
+        {% if pending_foto_name %}
+        <p class="mu" style="margin:0 0 10px; font-size:12.5px;">Foto tersimpan sementara: <strong>{{ pending_foto_name }}</strong> (akan otomatis ikut terkirim).</p>
+        {% endif %}
+        {% else %}
+        <input type="hidden" name="{{ field.name }}" value="{{ field.value|default:'' }}">
+        {% endif %}
+      {% endfor %}
+      <button name="tetap_kirim" value="1" class="btn sm alt" style="border: 1px solid rgba(245, 158, 11, 0.5); color: #F59E0B;">
+        Tetap kirim laporan baru ini
+      </button>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if form.non_field_errors %}
+  <div class="warn" style="border-color:rgba(239,68,68,0.4); color:#FCA5A5; background:rgba(239,68,68,0.14);">
+    {% for err in form.non_field_errors %}<div>{{ err }}</div>{% endfor %}
+  </div>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data" class="card lapor-form-card">
+    {% csrf_token %}
+    {{ form.map_x }}
+    {{ form.map_y }}
+
+    <!-- BAGIAN 1: INFORMASI MASALAH -->
+    <div class="lapor-section">
+      <div class="lapor-section-head">
+        <span class="lapor-step-num">1</span>
+        <div>
+          <h2 style="margin:0; font-size:16px;">Informasi Masalah</h2>
+          <p class="mu" style="margin:0; font-size:12px;">Tuliskan ringkasan kendala, kategori, dan tingkat urgensi.</p>
+        </div>
+      </div>
+
+      <div class="lapor-field">
+        <label for="{{ form.judul.id_for_label }}">{{ form.judul.label }}</label>
+        {{ form.judul }}
+        {% if form.judul.errors %}<div class="lapor-field-error">{{ form.judul.errors|striptags }}</div>{% endif %}
+      </div>
+
+      <div class="lapor-grid-2 lapor-field">
+        <div>
+          <label for="{{ form.kategori.id_for_label }}">{{ form.kategori.label }}</label>
+          {{ form.kategori }}
+          {% if form.kategori.help_text %}<small class="helptext">{{ form.kategori.help_text }}</small>{% endif %}
+          {% if form.kategori.errors %}<div class="lapor-field-error">{{ form.kategori.errors|striptags }}</div>{% endif %}
+        </div>
+        <div>
+          <label for="{{ form.urgensi.id_for_label }}">{{ form.urgensi.label }}</label>
+          <div style="display:none;">{{ form.urgensi }}</div>
+          <div class="urgensi-selector" role="radiogroup" aria-label="Pilih tingkat urgensi">
+            <button type="button" class="urgensi-opt" data-val="1" aria-pressed="false">
+              <span class="urgensi-dot" style="background:#10B981;"></span>Rendah
+            </button>
+            <button type="button" class="urgensi-opt" data-val="2" aria-pressed="false">
+              <span class="urgensi-dot" style="background:#F59E0B;"></span>Sedang
+            </button>
+            <button type="button" class="urgensi-opt" data-val="3" aria-pressed="false">
+              <span class="urgensi-dot" style="background:#EF4444;"></span>Tinggi
+            </button>
+          </div>
+          {% if form.urgensi.errors %}<div class="lapor-field-error">{{ form.urgensi.errors|striptags }}</div>{% endif %}
+        </div>
+      </div>
+
+      <div class="lapor-field">
+        <label for="{{ form.deskripsi.id_for_label }}">{{ form.deskripsi.label }}</label>
+        {{ form.deskripsi }}
+        {% if form.deskripsi.errors %}<div class="lapor-field-error">{{ form.deskripsi.errors|striptags }}</div>{% endif %}
+      </div>
+    </div>
+
+    <!-- BAGIAN 2: LOKASI & DENAH LANTAI -->
+    <div class="lapor-section">
+      <div class="lapor-section-head">
+        <span class="lapor-step-num">2</span>
+        <div>
+          <h2 style="margin:0; font-size:16px;">Lokasi &amp; Denah Lantai</h2>
+          <p class="mu" style="margin:0; font-size:12px;">Sebutkan ruangan/area serta tandai titik lokasi pada denah (opsional).</p>
+        </div>
+      </div>
+
+      <div class="lapor-grid-2 lapor-field">
+        <div>
+          <label for="{{ form.lokasi.id_for_label }}">{{ form.lokasi.label }}</label>
+          {{ form.lokasi }}
+          {% if form.lokasi.help_text %}<small class="helptext">{{ form.lokasi.help_text }}</small>{% endif %}
+          {% if form.lokasi.errors %}<div class="lapor-field-error">{{ form.lokasi.errors|striptags }}</div>{% endif %}
+        </div>
+        <div>
+          <label for="{{ form.floor.id_for_label }}">{{ form.floor.label }}</label>
+          {{ form.floor }}
+          {% if form.floor.errors %}<div class="lapor-field-error">{{ form.floor.errors|striptags }}</div>{% endif %}
+        </div>
+      </div>
+
+      <div class="lapor-field">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <label for="report-location-map" style="margin:0;">Tandai lokasi isu pada denah <span class="mu" style="font-weight:400;">(opsional)</span></label>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn sm alt" data-pin-zoom="-1" aria-label="Perkecil denah">&minus;</button>
+            <button type="button" class="btn sm alt" data-pin-zoom="1" aria-label="Perbesar denah">+</button>
+          </div>
+        </div>
+        <div class="lapor-map-box">
+          <svg id="report-location-map" class="lapor-map-svg" role="img" aria-label="Pilih lokasi laporan pada denah"></svg>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-top:8px;">
+          <small id="report-location-coordinates" class="mu">Belum ada pin lokasi.</small>
+          <button id="clear-report-location" type="button" class="btn sm alt">Hapus Pin</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- BAGIAN 3: BUKTI FOTO & PRIVASI -->
+    <div class="lapor-section">
+      <div class="lapor-section-head">
+        <span class="lapor-step-num">3</span>
+        <div>
+          <h2 style="margin:0; font-size:16px;">Bukti Foto &amp; Privasi</h2>
+          <p class="mu" style="margin:0; font-size:12px;">Lampirkan foto kondisi lapangan (maks. 5 MB) agar petugas lebih cepat menindaklanjuti.</p>
+        </div>
+      </div>
+
+      <div class="lapor-field">
+        <label for="{{ form.foto.id_for_label }}">{{ form.foto.label }}</label>
+        {{ form.foto }}
+        <small class="helptext">Format gambar (JPG, PNG, WEBP), ukuran maksimal 5 MB.</small>
+        <div id="foto-preview-wrap" style="display:none; margin-top:10px;">
+          <img id="foto-preview-img" src="" alt="Pratinjau foto kerusakan" style="max-height:200px; border-radius:12px; border:1px solid var(--ln); object-fit:cover;">
+        </div>
+        {% if form.foto.errors %}<div class="lapor-field-error">{{ form.foto.errors|striptags }}</div>{% endif %}
+      </div>
+
+      <div class="lapor-field">
+        <label class="lapor-anon-box" for="{{ form.is_anonim.id_for_label }}">
+          {{ form.is_anonim }}
+          <div>
+            <strong style="display:block; font-size:13.5px; color:var(--ink);">{{ form.is_anonim.label }}</strong>
+            {% if form.is_anonim.help_text %}<small class="mu">{{ form.is_anonim.help_text }}</small>{% endif %}
+          </div>
+        </label>
+      </div>
+    </div>
+
+    <!-- DATALIST UNTUK AUTOCOMPLETE KETIK LOKASI -->
+    <datalist id="daftar-lokasi">
+      {% for lok in semua_lokasi %}
+      <option value="{{ lok }}"></option>
+      <option value="{{ lok.nama }}"></option>
+      {% endfor %}
+    </datalist>
+
+    <!-- DATALIST UNTUK AUTOCOMPLETE KETIK KATEGORI -->
+    <datalist id="daftar-kategori">
+      {% for code, label in semua_kategori %}
+      <option value="{{ label }}"></option>
+      {% endfor %}
+    </datalist>
+
+    <div style="margin-top: 24px; display: flex; gap: 12px; align-items: center;">
+      <button type="submit" class="btn btn-primary" style="flex: 1;">{% if edit_mode %}Simpan Perubahan{% else %}Kirim Laporan{% endif %}</button>
+      <a href="{% if edit_mode %}{% url 'detail' laporan.pk %}{% else %}{% url 'beranda' %}{% endif %}" class="btn alt">Batal</a>
+    </div>
+  </form>
+</div>
+<script src="{% static 'laporan/maps/floor-plans.js' %}"></script>
+<script>
+  (function () {
+    const urgensiSelect = document.getElementById("id_urgensi");
+    const urgensiBtns = Array.from(document.querySelectorAll(".urgensi-opt"));
+    if (urgensiSelect && urgensiBtns.length) {
+      function syncUrgensi() {
+        const current = String(urgensiSelect.value || "2");
+        urgensiBtns.forEach(function (btn) {
+          const isSelected = btn.dataset.val === current;
+          btn.classList.toggle("active", isSelected);
+          btn.setAttribute("aria-pressed", String(isSelected));
+        });
+      }
+      urgensiBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          urgensiSelect.value = btn.dataset.val;
+          syncUrgensi();
+        });
+      });
+      syncUrgensi();
+    }
+    const fotoInput = document.getElementById("id_foto");
+    const previewWrap = document.getElementById("foto-preview-wrap");
+    const previewImg = document.getElementById("foto-preview-img");
+    if (fotoInput && previewWrap && previewImg) {
+      fotoInput.addEventListener("change", function () {
+        const file = fotoInput.files && fotoInput.files[0];
+        if (!file) {
+          previewWrap.style.display = "none";
+          return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+          alert("Ukuran foto melebihi batas maksimal 5 MB. Silakan pilih foto lain.");
+          fotoInput.value = "";
+          previewWrap.style.display = "none";
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          previewImg.src = e.target.result;
+          previewWrap.style.display = "block";
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    const svg = document.getElementById("report-location-map");
+    if (!svg || !window.LaporFasilFloorPlans) return;
+    const floorSelect = document.getElementById("id_floor");
+    const lokasiInput = document.getElementById("id_lokasi");
+    const xInput = document.getElementById("id_map_x");
+    const yInput = document.getElementById("id_map_y");
+    const coordinates = document.getElementById("report-location-coordinates");
+    let zoom = 1;
+    let selectedRoomName = "";
+
+    function renderMap() {
+      const hasPin = xInput.value !== "" && yInput.value !== "";
+      const pin = hasPin ? { x: Number(xInput.value), y: Number(yInput.value) } : null;
+      window.LaporFasilFloorPlans.render(svg, floorSelect.value, [], pin, function () {});
+      svg.style.width = (zoom * 100) + "%";
+    }
+
+    function setPin(event) {
+      const point = svg.createSVGPoint();
+      point.x = event.clientX;
+      point.y = event.clientY;
+      const transformed = point.matrixTransform(svg.getScreenCTM().inverse());
+      const viewBox = svg.viewBox.baseVal;
+      const x = Math.max(0, Math.min(100, (transformed.x - viewBox.x) / viewBox.width * 100));
+      const y = Math.max(0, Math.min(100, (transformed.y - viewBox.y) / viewBox.height * 100));
+      xInput.value = x.toFixed(3);
+      yInput.value = y.toFixed(3);
+      const roomPart = selectedRoomName ? " (" + selectedRoomName + ")" : "";
+      coordinates.textContent = "Pin lokasi dipilih pada " + floorSelect.options[floorSelect.selectedIndex].text + roomPart + ".";
+      renderMap();
+    }
+
+    svg.addEventListener("floorroomselect", function (event) {
+      selectedRoomName = event.detail && event.detail.name ? event.detail.name : "";
+      if (selectedRoomName && lokasiInput) {
+        lokasiInput.value = selectedRoomName + ", Gedung Baru Fasilkom UI";
+      }
+    });
+
+    floorSelect.addEventListener("change", function () {
+      zoom = 1;
+      selectedRoomName = "";
+      xInput.value = "";
+      yInput.value = "";
+      coordinates.textContent = "Belum ada pin lokasi.";
+      renderMap();
+    });
+    svg.addEventListener("click", function (event) {
+      if (!event.target.closest || !event.target.closest(".floor-room")) {
+        selectedRoomName = "";
+      }
+      setPin(event);
+    });
+    document.getElementById("clear-report-location").addEventListener("click", function () {
+      selectedRoomName = "";
+      xInput.value = "";
+      yInput.value = "";
+      coordinates.textContent = "Belum ada pin lokasi.";
+      renderMap();
+    });
+    document.querySelectorAll("[data-pin-zoom]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        zoom = Math.max(0.75, Math.min(2, zoom + Number(button.dataset.pinZoom) * 0.25));
+        svg.style.width = (zoom * 100) + "%";
+      });
+    });
+    if (xInput.value !== "" && yInput.value !== "") {
+      coordinates.textContent = "Pin lokasi dipilih pada " + floorSelect.options[floorSelect.selectedIndex].text + ".";
+    }
+    renderMap();
+  })();
+</script>
+{% endblock %}

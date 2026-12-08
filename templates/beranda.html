@@ -1,0 +1,1462 @@
+{% extends "base.html" %}
+{% load static lapor_tags %}
+{% block title %}Dashboard Aspirasi & Fasilitas Kampus - LaporFasil{% endblock %}
+
+{% block content %}
+<style>
+/* FOTO PREVIEW & LIGHTBOX (GLASSMORPHISM STYLE) */
+.photo-gallery-preview {
+  display: flex;
+  gap: 12px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+.photo-thumb-wrapper {
+  position: relative;
+  width: 140px;
+  height: 102px;
+  border-radius: 14px;
+  overflow: hidden;
+  cursor: pointer;
+  background: rgba(14, 22, 41, 0.85);
+  box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.photo-thumb-wrapper:hover {
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+.photo-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.3s ease;
+}
+.photo-thumb-wrapper:hover .photo-thumb {
+  transform: scale(1.08);
+}
+.thumb-success {
+  border: 2px solid #10B981;
+}
+.photo-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 2;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+}
+.badge-awal {
+  background: rgba(9, 9, 13, 0.85);
+  color: #FAFAFA;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.badge-selesai {
+  background: #10B981;
+  color: #FFFFFF;
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+}
+.photo-hover-zoom {
+  position: absolute;
+  inset: 0;
+  background: rgba(9, 9, 13, 0.65);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  z-index: 3;
+}
+.photo-hover-zoom span {
+  background: #FFFFFF;
+  color: #09090B;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+.photo-thumb-wrapper:hover .photo-hover-zoom {
+  opacity: 1;
+}
+.photo-thumb-placeholder {
+  width: 95px;
+  height: 102px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--mu);
+}
+
+/* LIGHTBOX MODAL */
+.lightbox-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: rgba(6, 6, 9, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.lightbox-modal.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+.lightbox-content {
+  background: #111117;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  max-width: 860px;
+  width: 100%;
+  max-height: 94vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+  transform: scale(0.95);
+  transition: transform 0.2s ease;
+}
+.lightbox-modal.active .lightbox-content {
+  transform: scale(1);
+}
+.lightbox-header {
+  padding: 16px 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: #111C33;
+}
+.lightbox-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 6px;
+  margin-bottom: 4px;
+}
+.lightbox-close {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #F8FAFC;
+  transition: all 0.15s ease;
+}
+.lightbox-close:hover {
+  background: #EF4444;
+  color: #FFFFFF;
+  border-color: #EF4444;
+  transform: scale(1.05);
+}
+.lightbox-body {
+  padding: 18px;
+  background: #090614;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  min-height: 360px;
+}
+.lightbox-body img {
+  max-width: 100%;
+  max-height: 62vh;
+  object-fit: contain;
+  border-radius: 10px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.6);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.lightbox-footer {
+  padding: 14px 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background: #111C33;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* FEED TABS & REFINED CARD THEME */
+.feed-tabs-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  background: var(--card-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  overflow-x: auto;
+  width: 100%;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-sm);
+  scrollbar-width: none;
+}
+.feed-tabs-nav::-webkit-scrollbar {
+  display: none;
+}
+.feed-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  gap: 7px;
+  padding: 10px 14px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--mu);
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+@media (max-width: 720px) {
+  .feed-tab {
+    flex: 0 0 auto;
+    padding: 9px 14px;
+  }
+}
+/* FILTER TOOLBAR PROPORTIONAL LAYOUT */
+.filter-toolbar-card {
+  padding: 16px 18px;
+  margin-bottom: 22px;
+}
+.filter-search-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.9fr) minmax(145px, 0.85fr) minmax(175px, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+}
+.filter-search-input-wrap {
+  position: relative;
+}
+.filter-search-icon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--mu);
+  pointer-events: none;
+}
+.filter-search-grid input[type="text"],
+.filter-search-grid select {
+  width: 100%;
+  height: 42px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  margin: 0;
+}
+.filter-search-grid input[type="text"] {
+  padding-left: 38px;
+}
+.filter-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.filter-actions .btn {
+  height: 42px;
+  padding: 0 20px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+.filter-divider {
+  height: 1px;
+  background: var(--ln);
+  margin: 14px 0 12px;
+  opacity: 0.75;
+}
+.filter-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0;
+}
+.filter-chips-row .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  line-height: 1.25;
+}
+.filter-chips-row .chip svg {
+  flex-shrink: 0;
+}
+@media (max-width: 960px) {
+  .filter-search-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .filter-search-input-wrap {
+    grid-column: 1 / -1;
+  }
+  .filter-actions {
+    grid-column: 1 / -1;
+  }
+  .filter-actions .btn {
+    flex: 1;
+  }
+}
+@media (max-width: 560px) {
+  .filter-toolbar-card {
+    padding: 14px;
+  }
+  .filter-search-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.feed-tab:hover {
+  color: var(--ink);
+  background: var(--surface-subtle);
+}
+.feed-tab.active {
+  color: #0B110E !important;
+  background: #BEF264;
+  font-weight: 700;
+  box-shadow: 0 2px 12px rgba(190, 242, 100, 0.28);
+}
+[data-theme="light"] .feed-tab.active {
+  color: #0B110E !important;
+  background: #BEF264;
+  box-shadow: 0 2px 10px rgba(163, 230, 53, 0.28);
+}
+.feed-tab-count {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--ink-secondary);
+}
+.feed-tab.active .feed-tab-count {
+  background: rgba(11, 17, 14, 0.14);
+  color: #0B110E;
+}
+.feed-card-title {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+.feed-card-title:hover {
+  color: var(--primary);
+}
+.badge-kategori {
+  background: var(--surface-subtle);
+  color: var(--ink);
+  border: 1px solid var(--ln);
+}
+.badge-foto-duo {
+  background: rgba(16, 185, 129, 0.2);
+  color: #6EE7B7;
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  font-weight: 700;
+}
+[data-theme="light"] .badge-foto-duo {
+  background: rgba(16, 185, 129, 0.12);
+  color: #047857;
+  border-color: rgba(16, 185, 129, 0.35);
+}
+.badge-foto-single {
+  background: rgba(45, 212, 191, 0.16);
+  color: #5EEAD4;
+  border: 1px solid rgba(45, 212, 191, 0.3);
+  font-weight: 700;
+}
+[data-theme="light"] .badge-foto-single {
+  background: rgba(13, 148, 136, 0.1);
+  color: #0F766E;
+  border-color: rgba(13, 148, 136, 0.25);
+}
+.notice-badge-darurat {
+  background: rgba(239, 68, 68, 0.2);
+  color: #FCA5A5;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+}
+[data-theme="light"] .notice-badge-darurat {
+  background: rgba(239, 68, 68, 0.12);
+  color: #B91C1C;
+  border-color: rgba(239, 68, 68, 0.28);
+}
+.notice-badge-pemeliharaan {
+  background: rgba(190, 242, 100, 0.16);
+  color: #BEF264;
+  border: 1px solid rgba(190, 242, 100, 0.35);
+}
+[data-theme="light"] .notice-badge-pemeliharaan {
+  background: rgba(163, 230, 53, 0.22);
+  color: #3F6212;
+  border-color: rgba(101, 163, 13, 0.32);
+}
+.notice-badge-info {
+  background: rgba(45, 212, 191, 0.16);
+  color: #5EEAD4;
+  border: 1px solid rgba(45, 212, 191, 0.32);
+}
+[data-theme="light"] .notice-badge-info {
+  background: rgba(13, 148, 136, 0.12);
+  color: #0F766E;
+  border-color: rgba(13, 148, 136, 0.28);
+}
+.supported-count-badge {
+  background: var(--surface-subtle);
+  color: var(--ink);
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  margin-left: 4px;
+  font-weight: 800;
+}
+.btn-lime .supported-count-badge {
+  background: rgba(0, 0, 0, 0.25);
+  color: #FFFFFF;
+}
+[data-theme="light"] .photo-thumb-wrapper {
+  background: #FFFFFF;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+  border-color: rgba(15, 23, 42, 0.1);
+}
+[data-theme="light"] .photo-thumb-placeholder {
+  background: #F4F4F8;
+  border-color: rgba(15, 23, 42, 0.14);
+  color: var(--mu);
+}
+[data-theme="light"] .lightbox-footer {
+  background: #FFFFFF;
+  border-top-color: rgba(15, 23, 42, 0.1);
+}
+
+/* NEW REPORT CARD SPLIT LAYOUT */
+.report-card-split {
+  display: flex;
+  gap: 22px;
+  align-items: stretch;
+  padding: 22px;
+  scroll-margin-top: 90px;
+}
+.report-media-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 176px;
+  flex-shrink: 0;
+}
+.report-slot {
+  position: relative;
+  height: 110px;
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.report-slot.has-photo {
+  cursor: pointer;
+}
+.report-slot.has-photo:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+.report-slot.has-photo:hover .photo-thumb {
+  transform: scale(1.06);
+}
+.report-slot.has-photo:hover .photo-hover-zoom {
+  opacity: 1;
+}
+.report-slot-before {
+  background: rgba(239, 68, 68, 0.09);
+  border: 1px solid rgba(239, 68, 68, 0.24);
+  color: #F87171;
+}
+[data-theme="light"] .report-slot-before {
+  background: rgba(239, 68, 68, 0.06);
+  border-color: rgba(239, 68, 68, 0.22);
+  color: #DC2626;
+}
+.report-slot-after {
+  background: rgba(16, 185, 129, 0.09);
+  border: 1px solid rgba(16, 185, 129, 0.24);
+  color: #34D399;
+}
+[data-theme="light"] .report-slot-after {
+  background: rgba(16, 185, 129, 0.06);
+  border-color: rgba(16, 185, 129, 0.22);
+  color: #059669;
+}
+.report-slot-pill {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+  background: rgba(17, 17, 23, 0.88);
+  color: #FAFAFA;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+[data-theme="light"] .report-slot-pill {
+  background: rgba(255, 255, 255, 0.95);
+  color: #09090B;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+.report-content-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.report-staff-update {
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  border-radius: 10px;
+  font-size: 13px;
+  color: #D1FAE5;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 1.45;
+}
+[data-theme="light"] .report-staff-update {
+  background: rgba(16, 185, 129, 0.09);
+  border-color: rgba(16, 185, 129, 0.22);
+  color: #065F46;
+}
+.report-detail-link {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #5EEAD4;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: opacity 0.15s ease;
+}
+.report-detail-link:hover {
+  opacity: 0.85;
+}
+[data-theme="light"] .report-detail-link {
+  color: #0D9488;
+}
+@media (max-width: 720px) {
+  .report-card-split {
+    flex-direction: column;
+    gap: 16px;
+    padding: 18px;
+  }
+  .report-media-col {
+    width: 100%;
+    flex-direction: row;
+  }
+  .report-slot {
+    flex: 1;
+    height: 104px;
+  }
+}
+
+/* BERANDA BENTO OVERVIEW */
+.home-bento-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+@media (max-width: 820px) {
+  .home-bento-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.home-recent-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--ln);
+  border-radius: 12px;
+  text-decoration: none;
+  color: var(--ink);
+  transition: all 0.15s ease;
+}
+.home-recent-row:hover {
+  border-color: var(--primary-border);
+  transform: translateY(-1px);
+}
+.home-step-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--ln);
+  border-radius: 12px;
+}
+.home-step-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: rgba(190, 242, 100, 0.16);
+  border: 1px solid rgba(190, 242, 100, 0.35);
+  color: #BEF264;
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+[data-theme="light"] .home-step-num {
+  background: #EAF0EC;
+  border-color: rgba(13, 148, 136, 0.3);
+  color: #0F766E;
+}
+</style>
+<!-- WELCOME BANNER UTAMA (HANYA DITAMPILKAN DI BERANDA UTAMA) -->
+{% if show_banner %}
+<div class="hero">
+  <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px;">
+    <div>
+      {% if user.is_authenticated and user.is_staff %}
+      <div style="display:inline-flex; align-items:center; gap:8px; background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.3); padding:4px 14px; border-radius:999px; font-size:13px; font-weight:600; margin-bottom:12px; color:#6EE7B7;">
+        <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#10B981; box-shadow:0 0 8px #10B981;"></span>
+        Mode Pratinjau Staf • {{ user.first_name|default:user.username }}
+      </div>
+      <h1>Feed Aspirasi & Keluhan Mahasiswa</h1>
+      <p>Pratinjau tampilan feed publik keluhan fasilitas dan aspirasi mahasiswa di seluruh kampus.</p>
+      {% elif user.is_authenticated %}
+      <div style="display:inline-flex; align-items:center; gap:8px; background:var(--surface-subtle); border:1px solid var(--ln-dark); padding:4px 14px; border-radius:999px; font-size:13px; font-weight:600; margin-bottom:12px; color:var(--ink);">
+        <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#BEF264; box-shadow:0 0 8px rgba(190,242,100,0.8);"></span>
+        Selamat Datang, {{ user.first_name|default:user.username }}
+      </div>
+      <h1>Dashboard Aspirasi & Fasilitas Kampus</h1>
+      <p>Pantau status perbaikan fasilitas yang kamu laporkan, dukung keluhan mahasiswa lain, atau ajukan laporan fasilitas baru.</p>
+      {% else %}
+      <h1>Ada Fasilitas Rusak atau Kendala di Kampus?</h1>
+      <p>Laporkan kerusakan fisik, kebersihan lingkungan, keamanan, atau sarana belajar dalam hitungan detik. Pantau penanganannya secara transparan.</p>
+      {% endif %}
+    </div>
+
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      {% if user.is_staff %}
+      <a href="{% url 'dashboard' %}" class="btn btn-lime" style="font-weight:800; font-size:14px; padding:0 20px;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Kembali ke Dashboard Staf
+      </a>
+      <a href="{% url 'buat' %}" class="btn alt" style="backdrop-filter:blur(14px);">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Buat Laporan
+      </a>
+      {% else %}
+      <a href="{% url 'buat' %}" class="btn btn-lime" style="font-weight:800; font-size:14px; padding:0 20px;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Buat Laporan Baru
+      </a>
+      <a href="{% url 'daftar_laporan' %}" class="btn alt">
+        Lihat Semua Laporan
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- STATISTIK SUMMARY RIBBON -->
+  <div style="margin-top:24px; padding-top:20px; border-top:1px solid var(--ln); display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:12px;">
+    {% if user.is_authenticated and user.is_staff %}
+    <!-- METRIK KHUSUS STAF: LINK LANGSUNG KE DASHBOARD MANAJEMEN -->
+    <a href="{% url 'dashboard' %}" class="ambient-cobalt" style="border:1px solid var(--ln); padding:16px 18px; border-radius:16px; text-decoration:none; color:var(--ink); transition:all 0.2s ease; display:block;">
+      <div style="font-size:11px; font-weight:700; color:#2DD4BF; text-transform:uppercase; letter-spacing:0.04em;">Total Laporan Kampus</div>
+      <div style="font-size:28px; font-weight:800; margin-top:4px; color:var(--ink);">{{ total_kampus }}</div>
+      <div style="height:3px; width:42px; background:#2DD4BF; border-radius:99px; margin-top:8px;"></div>
+    </a>
+    <a href="{% url 'dashboard' %}?status=dilaporkan" class="ambient-amber" style="border:1px solid var(--ln); padding:16px 18px; border-radius:16px; text-decoration:none; color:var(--ink); transition:all 0.2s ease; display:block;">
+      <div style="font-size:11px; font-weight:700; color:#A3E635; text-transform:uppercase; letter-spacing:0.04em;">Perlu Penanganan</div>
+      <div style="font-size:28px; font-weight:800; margin-top:4px; color:var(--ink);">{{ aktif }}</div>
+      <div style="height:3px; width:42px; background:#A3E635; border-radius:99px; margin-top:8px;"></div>
+    </a>
+    <a href="{% url 'dashboard' %}?status=dikerjakan" class="ambient-violet" style="border:1px solid var(--ln); padding:16px 18px; border-radius:16px; text-decoration:none; color:var(--ink); transition:all 0.2s ease; display:block;">
+      <div style="font-size:11px; font-weight:700; color:#5EEAD4; text-transform:uppercase; letter-spacing:0.04em;">Sedang Dikerjakan</div>
+      <div style="font-size:28px; font-weight:800; margin-top:4px; color:var(--ink);">{{ aktif }}</div>
+      <div style="height:3px; width:42px; background:#5EEAD4; border-radius:99px; margin-top:8px;"></div>
+    </a>
+    <a href="{% url 'dashboard' %}?status=selesai" class="ambient-emerald" style="border:1px solid var(--ln); padding:16px 18px; border-radius:16px; text-decoration:none; color:var(--ink); transition:all 0.2s ease; display:block;">
+      <div style="font-size:11px; font-weight:700; color:#10B981; text-transform:uppercase; letter-spacing:0.04em;">Selesai Bulan Ini</div>
+      <div style="font-size:28px; font-weight:800; margin-top:4px; color:var(--ink);">{{ selesai_bulan }}</div>
+      <div style="height:3px; width:42px; background:#10B981; border-radius:99px; margin-top:8px;"></div>
+    </a>
+    {% elif user.is_authenticated %}
+    <a href="{% url 'laporan_saya' %}" class="ambient-cobalt" style="border:1px solid var(--ln); padding:16px 18px; border-radius:16px; text-decoration:none; color:var(--ink); transition:all 0.2s ease; display:block;">
+      <div style="font-size:11px; font-weight:700; color:#2DD4BF; text-transform:uppercase; letter-spacing:0.04em;">Laporan Saya</div>
+      <div style="font-size:28px; font-weight:800; margin-top:4px; color:var(--ink);">{{ user_stats.total }}</div>
+      <div style="height:3px; width:42px; background:#2DD4BF; border-radius:99px; margin-top:8px;"></div>
+    </a>
+    <a href="{% url 'laporan_saya' %}?status=dikerjakan" class="ambient-amber" style="border:1px solid var(--ln); padding:16px 18px; border-radius:16px; text-decoration:none; color:var(--ink); transition:all 0.2s ease; display:block;">
+      <div style="font-size:11px; font-weight:700; color:#84CC16; text-transform:uppercase; letter-spacing:0.04em;">Dalam Proses</div>
+      <div style="font-size:28px; font-weight:800; margin-top:4px; color:var(--ink);">{{ user_stats.proses }}</div>
+      <div style="height:3px; width:42px; background:#84CC16; border-radius:99px; margin-top:8px;"></div>
+    </a>
+    <a href="{% url 'selesai' %}" class="ambient-emerald" style="border:1px solid var(--ln); padding:16px 18px; border-radius:16px; text-decoration:none; color:var(--ink); transition:all 0.2s ease; display:block;">
+      <div style="font-size:11px; font-weight:700; color:#10B981; text-transform:uppercase; letter-spacing:0.04em;">Terselesaikan</div>
+      <div style="font-size:28px; font-weight:800; margin-top:4px; color:var(--ink);">{{ user_stats.selesai }}</div>
+      <div style="height:3px; width:42px; background:#10B981; border-radius:99px; margin-top:8px;"></div>
+    </a>
+    <a href="{% url 'didukung_saya' %}" class="ambient-plum" style="border:1px solid var(--ln); padding:16px 18px; border-radius:16px; text-decoration:none; color:var(--ink); transition:all 0.2s ease; display:block;">
+      <div style="font-size:11px; font-weight:700; color:#0D9488; text-transform:uppercase; letter-spacing:0.04em;">Didukung Saya</div>
+      <div style="font-size:28px; font-weight:800; margin-top:4px; color:var(--ink);">{{ user_stats.didukung }}</div>
+      <div style="height:3px; width:42px; background:#2DD4BF; border-radius:99px; margin-top:8px;"></div>
+    </a>
+    {% else %}
+    <div class="ambient-cobalt" style="border:1px solid var(--ln); padding:16px 18px; border-radius:16px;">
+      <div style="font-size:11px; font-weight:700; color:#2DD4BF; text-transform:uppercase; letter-spacing:0.04em;">Total Laporan</div>
+      <div style="font-size:28px; font-weight:800; margin-top:4px; color:var(--ink);">{{ total_kampus }}</div>
+      <div style="height:3px; width:42px; background:#2DD4BF; border-radius:99px; margin-top:8px;"></div>
+    </div>
+    <div class="ambient-amber" style="border:1px solid var(--ln); padding:16px 18px; border-radius:16px;">
+      <div style="font-size:11px; font-weight:700; color:#84CC16; text-transform:uppercase; letter-spacing:0.04em;">Sedang Dikerjakan</div>
+      <div style="font-size:28px; font-weight:800; margin-top:4px; color:var(--ink);">{{ aktif }}</div>
+      <div style="height:3px; width:42px; background:#84CC16; border-radius:99px; margin-top:8px;"></div>
+    </div>
+    <div class="ambient-emerald" style="border:1px solid var(--ln); padding:16px 18px; border-radius:16px;">
+      <div style="font-size:11px; font-weight:700; color:#10B981; text-transform:uppercase; letter-spacing:0.04em;">Selesai Bulan Ini</div>
+      <div style="font-size:28px; font-weight:800; margin-top:4px; color:var(--ink);">{{ selesai_bulan }}</div>
+      <div style="height:3px; width:42px; background:#10B981; border-radius:99px; margin-top:8px;"></div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<!-- BANNER PENGUMUMAN PEMELIHARAAN (HANYA DITAMPILKAN DI BERANDA) -->
+{% if pengumuman_list and show_banner %}
+<div style="margin-bottom: 24px;">
+  {% for p in pengumuman_list %}
+  <div class="card {% if p.tipe == 'darurat' %}ambient-amber{% elif p.tipe == 'pemeliharaan' %}ambient-plum{% else %}ambient-cobalt{% endif %}" style="margin-bottom:10px; padding:16px 20px;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+      <div style="flex:1;">
+        <span class="badge {% if p.tipe == 'darurat' %}notice-badge-darurat{% elif p.tipe == 'pemeliharaan' %}notice-badge-pemeliharaan{% else %}notice-badge-info{% endif %}" style="margin-bottom:6px;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px; margin-right:3px;"><path d="m3 11 18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+          {{ p.get_tipe_display }}
+        </span>
+        <h3 style="margin:4px 0 6px; font-size:16px; color:var(--ink);">{{ p.judul }}</h3>
+        <p style="margin:0; font-size:14px; color:var(--mu); line-height:1.5;">{{ p.isi }}</p>
+      </div>
+      <small class="mu" style="font-size:12px; font-weight:500;">{{ p.dibuat|date:"d M Y" }}</small>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if is_beranda %}
+<!-- BENTO OVERVIEW BERANDA (TANPA LAPOR CEPAT KATEGORI) -->
+<div class="home-bento-grid">
+
+  <!-- KOLOM KIRI: BARU SAJA DISELESAIKAN -->
+  <div class="card" style="padding:22px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid var(--ln);">
+      <div>
+        <h2 style="margin:0; font-size:17px;">Baru Saja Diselesaikan</h2>
+        <p class="mu" style="margin:2px 0 0; font-size:12px;">Laporan fasilitas yang telah ditangani oleh tim sarpras.</p>
+      </div>
+      <a href="{% url 'selesai' %}" style="font-size:13px; font-weight:700; color:var(--primary); white-space:nowrap;">Lihat Semua &rarr;</a>
+    </div>
+
+    {% if recent_selesai %}
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      {% for r in recent_selesai %}
+      <a href="{% url 'detail' r.pk %}" class="home-recent-row">
+        <div style="min-width:0; flex:1;">
+          <div style="font-weight:700; font-size:14px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ r.judul }}</div>
+          <div class="mu" style="font-size:12px; margin-top:2px;">
+            {{ r.lokasi.nama }} &bull; {{ r.selesai_pada|default:r.dibuat|date:"d M Y" }}
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+          {% if r.rating_perbaikan %}
+          <span class="badge" style="background:rgba(245,158,11,0.16); color:#F59E0B; border:1px solid rgba(245,158,11,0.3);">&#9733; {{ r.rating_perbaikan }}/5</span>
+          {% endif %}
+          <span class="pill s-selesai" style="font-size:11px;">Selesai</span>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div style="text-align:center; padding:28px 12px; color:var(--mu);">
+      <p style="margin:0 0 10px; font-size:13.5px;">Belum ada laporan yang selesai ditangani saat ini.</p>
+      <a href="{% url 'daftar_laporan' %}" class="btn sm alt">Jelajahi Semua Laporan</a>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- KOLOM KANAN: INDEKS KINERJA & CARA KERJA -->
+  <div style="display:flex; flex-direction:column; gap:18px;">
+    <div class="card ambient-emerald" style="padding:22px;">
+      <div style="font-size:11px; font-weight:700; color:#10B981; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:10px;">
+        Indeks Kinerja Fasilitas
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+        <div style="padding:12px 14px; background:var(--surface-subtle); border:1px solid var(--ln); border-radius:12px;">
+          <div class="mu" style="font-size:11.5px; font-weight:600;">Rating Kepuasan</div>
+          <div style="font-size:24px; font-weight:800; color:var(--ink); margin-top:4px;">
+            {% if kinerja_kampus.avg_rating %}&#9733; {{ kinerja_kampus.avg_rating }}{% else %}&mdash;{% endif %}
+          </div>
+          <small class="mu" style="font-size:11px;">
+            {% if kinerja_kampus.rating_count %}Dari {{ kinerja_kampus.rating_count }} ulasan{% else %}Belum ada ulasan{% endif %}
+          </small>
+        </div>
+        <div style="padding:12px 14px; background:var(--surface-subtle); border:1px solid var(--ln); border-radius:12px;">
+          <div class="mu" style="font-size:11.5px; font-weight:600;">Tingkat Selesai</div>
+          <div style="font-size:24px; font-weight:800; color:#10B981; margin-top:4px;">
+            {{ kinerja_kampus.persen_selesai }}%
+          </div>
+          <small class="mu" style="font-size:11px;">{{ kinerja_kampus.total_selesai }} dari {{ total_kampus }} laporan</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:20px;">
+      <h2 style="margin:0 0 12px; font-size:16px;">Alur Pelaporan Kampus</h2>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <div class="home-step-item">
+          <span class="home-step-num">1</span>
+          <div>
+            <strong style="display:block; font-size:13px; color:var(--ink);">Laporkan &amp; Tandai Denah</strong>
+            <small class="mu" style="font-size:12px;">Kirim foto kerusakan dan pilih titik lokasi di peta lantai.</small>
+          </div>
+        </div>
+        <div class="home-step-item">
+          <span class="home-step-num">2</span>
+          <div>
+            <strong style="display:block; font-size:13px; color:var(--ink);">Dukung Laporan Serupa</strong>
+            <small class="mu" style="font-size:12px;">Dukungan warga menaikkan skor prioritas penanganan.</small>
+          </div>
+        </div>
+        <div class="home-step-item">
+          <span class="home-step-num">3</span>
+          <div>
+            <strong style="display:block; font-size:13px; color:var(--ink);">Pantau &amp; Beri Rating</strong>
+            <small class="mu" style="font-size:12px;">Lihat foto bukti perbaikan staf lalu beri penilaian bintang.</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endif %}
+
+{% if not is_beranda %}
+<!-- ANCHOR TARGET UNTUK INSTANT SCROLL KE BAGIAN DAFTAR -->
+<div id="daftar-laporan" style="scroll-margin-top: 90px;"></div>
+
+<!-- TAB NAVIGASI PENGGUNA (SEGMENTED PILLS) -->
+<div class="feed-tabs-nav">
+  <a href="{% url 'daftar_laporan' %}" class="feed-tab {% if mode == 'semua' %}active{% endif %}">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+    <span>Semua Laporan</span>
+  </a>
+  {% if user.is_authenticated %}
+  <a href="{% url 'laporan_saya' %}#daftar-laporan" class="feed-tab {% if mode == 'saya' %}active{% endif %}">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+    <span>Laporan Saya</span>
+    <span class="feed-tab-count">{{ user_stats.total }}</span>
+  </a>
+  <a href="{% url 'didukung_saya' %}#daftar-laporan" class="feed-tab {% if mode == 'didukung' %}active{% endif %}">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h3"/><path d="M10 22h7.5"/></svg>
+    <span>Didukung Saya</span>
+    <span class="feed-tab-count">{{ user_stats.didukung }}</span>
+  </a>
+  {% endif %}
+  <a href="{% url 'mendesak' %}#daftar-laporan" class="feed-tab {% if mode == 'mendesak' %}active{% endif %}">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+    <span>Prioritas Mendesak</span>
+  </a>
+  <a href="{% url 'selesai' %}#daftar-laporan" class="feed-tab {% if mode == 'selesai' %}active{% endif %}">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <span>Berhasil Ditangani</span>
+  </a>
+</div>
+
+<!-- TOOLBAR PENCARIAN & FILTER -->
+<div class="card filter-toolbar-card">
+  <form method="get" action="{{ request.path }}" style="margin:0;">
+    {% if tab and tab != mode %}<input type="hidden" name="tab" value="{{ tab }}">{% endif %}
+
+    <div class="filter-search-grid">
+      <div class="filter-search-input-wrap">
+        <input type="text" name="q" value="{{ q }}" placeholder="Cari laporan, fasilitas, ruangan, gedung, atau masalah...">
+        <svg class="filter-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </div>
+
+      <div>
+        <select name="status">
+          <option value="">Semua Status</option>
+          {% for code, label in status_list %}
+          <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <select name="sort">
+          <option value="prioritas" {% if sort == "prioritas" %}selected{% endif %}>Urut: Prioritas Tertinggi</option>
+          <option value="terbaru" {% if sort == "terbaru" %}selected{% endif %}>Urut: Laporan Terbaru</option>
+          <option value="populer" {% if sort == "populer" %}selected{% endif %}>Urut: Dukungan Terbanyak</option>
+        </select>
+      </div>
+
+      <div class="filter-actions">
+        <button type="submit" class="btn sm">Cari</button>
+        {% if q or status_filter or kategori or sort != "prioritas" %}
+        <a href="{{ request.path }}#daftar-laporan" class="btn sm alt">Reset</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="filter-divider"></div>
+
+    <!-- CHIPS KATEGORI (CLEAN MODERN SVGS) -->
+    <div class="chips filter-chips-row">
+      <a class="chip {% if not kategori %}on{% endif %}" href="?{% if status_filter %}status={{ status_filter }}&{% endif %}{% if sort != 'prioritas' %}sort={{ sort }}&{% endif %}{% if q %}q={{ q }}&{% endif %}#daftar-laporan">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:3px;"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        Semua Isu
+      </a>
+      {% for kode, nama in kategori_list %}
+      <a class="chip {% if kode == kategori %}on{% endif %}" href="?kategori={{ kode }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if sort != 'prioritas' %}&sort={{ sort }}{% endif %}{% if q %}&q={{ q }}{% endif %}#daftar-laporan">
+        {% if kode == 'kebersihan' %}
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:3px;"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+        {% elif kode == 'ac' %}
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:3px;"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>
+        {% elif kode == 'listrik' %}
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:3px;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        {% elif kode == 'air' %}
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:3px;"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+        {% elif kode == 'sarana' %}
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:3px;"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+        {% elif kode == 'keamanan' %}
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:3px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        {% elif kode == 'aksesibilitas' %}
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:3px;"><circle cx="12" cy="10" r="10"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 9.17 4.24-4.24"/><path d="m14.83 14.83 4.24 4.24"/><path d="m9.17 14.83-4.24 4.24"/><circle cx="12" cy="12" r="4"/></svg>
+        {% else %}
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:3px;"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+        {% endif %}
+        {{ nama }}
+      </a>
+      {% endfor %}
+    </div>
+  </form>
+</div>
+
+<!-- HEADER DAFTAR LAPORAN -->
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+  <div>
+    <h2 style="margin:0; font-size:20px;">
+      {% if mode == 'saya' or tab == 'saya' %}Laporan Saya ({{ total_hasil }})
+      {% elif mode == 'didukung' or tab == 'didukung' %}Laporan yang Saya Dukung ({{ total_hasil }})
+      {% elif mode == 'mendesak' or tab == 'mendesak' %}Laporan Prioritas Mendesak ({{ total_hasil }})
+      {% elif mode == 'selesai' or tab == 'selesai' %}Laporan Selesai Diperbaiki ({{ total_hasil }})
+      {% else %}Daftar Aspirasi & Laporan Kampus ({{ total_hasil }}){% endif %}
+    </h2>
+    <p class="mu" style="margin:2px 0 0;">Dukungan warga kampus menaikkan skor prioritas penanganan oleh tim fasilitas.</p>
+  </div>
+</div>
+
+<section class="card" style="padding:18px; margin-bottom:20px;" aria-labelledby="issue-map-title">
+  <style>
+    .floor-plan-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:14px 0; }
+    .floor-plan-tabs { display:flex; gap:6px; flex-wrap:wrap; }
+    .floor-plan-tabs button, .floor-plan-zoom button { border:1px solid var(--ln); background:var(--surface-subtle); color:var(--ink); border-radius:8px; padding:7px 11px; cursor:pointer; min-height:34px; box-shadow:none; font-size:12.5px; }
+    .floor-plan-tabs button:hover, .floor-plan-zoom button:hover { border-color:var(--primary-border); background:var(--surface-hover); color:var(--ink); }
+    .floor-plan-tabs button[aria-selected="true"] { border-color:#BEF264; background:#BEF264; color:#0B110E; font-weight:700; }
+    .floor-plan-controls { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .floor-plan-controls input { max-width:220px; background:var(--input-bg); border:1px solid var(--input-border); color:var(--input-text); border-radius:8px; padding:8px 10px; }
+    .floor-plan-grid { display:grid; grid-template-columns:minmax(0, 1fr) 240px; gap:14px; align-items:start; }
+    .floor-plan-scroll { border:1px solid var(--ln); border-radius:12px; overflow:auto; background:var(--map-bg); scrollbar-width:none; -ms-overflow-style:none; }
+    .floor-plan-scroll::-webkit-scrollbar { display:none; }
+    .floor-plan-svg { display:block; width:100%; height:auto; transition:width .15s ease; }
+    .floor-room { cursor:pointer; }
+    .floor-room:focus { outline:none; }
+    .floor-room:focus rect, .floor-room:focus path { stroke:#0D9488; stroke-width:4; }
+    .floor-room.search-dim { opacity:.22; }
+    .floor-room.search-match rect, .floor-room.search-match path { stroke:#0D9488; stroke-width:3; }
+    .floor-plan-side { border:1px solid var(--ln); border-radius:12px; padding:12px; max-height:430px; overflow:auto; background:var(--surface-subtle); scrollbar-width:none; -ms-overflow-style:none; }
+    .floor-plan-side::-webkit-scrollbar { display:none; }
+    .floor-plan-side h3 { margin:0 0 8px; font-size:15px; }
+    .floor-room-list { display:flex; flex-direction:column; gap:4px; }
+    .floor-room-list button { text-align:left; border:0; border-radius:8px; padding:7px 10px; background:transparent; color:var(--ink); cursor:pointer; min-height:0; box-shadow:none; font-weight:500; font-size:13px; justify-content:flex-start; }
+    .floor-room-list button:hover, .floor-room-list button:focus { background:rgba(45, 212, 191, 0.16); color:var(--ink); transform:none; box-shadow:none; }
+    @media (max-width:760px) { .floor-plan-grid { grid-template-columns:1fr; } .floor-plan-side { max-height:240px; } }
+  </style>
+  <div>
+    <h2 id="issue-map-title" style="margin:0; font-size:18px;">Denah Lokasi Isu</h2>
+    <p class="mu" style="margin:4px 0 0;">Denah interaktif Gedung Baru Fasilkom UI. Posisi ruang mengikuti denah referensi dan dapat dipilih untuk mencari laporan.</p>
+  </div>
+  <div class="floor-plan-toolbar">
+    <div id="issues-floor-tabs" class="floor-plan-tabs" role="tablist" aria-label="Pilih lantai">
+      {% for value, label in floor_choices %}
+      <button type="button" role="tab" data-floor="{{ value }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}">{{ label }}</button>
+      {% endfor %}
+    </div>
+    <div class="floor-plan-controls">
+      <label for="issue-room-search" class="mu">Cari ruang</label>
+      <input id="issue-room-search" type="search" placeholder="Nama atau kode ruang">
+      <div class="floor-plan-zoom" aria-label="Kontrol zoom denah">
+        <button type="button" data-map-zoom="-1" aria-label="Perkecil denah">−</button>
+        <button type="button" data-map-zoom="1" aria-label="Perbesar denah">+</button>
+      </div>
+    </div>
+  </div>
+  <p id="issue-map-count" class="mu" role="status" style="margin:0 0 10px;"></p>
+  <div class="floor-plan-grid">
+    <div class="floor-plan-scroll">
+      <svg id="issues-map" class="floor-plan-svg" role="img" aria-label="Denah interaktif lokasi laporan"></svg>
+    </div>
+    <aside class="floor-plan-side">
+      <div aria-live="polite">
+        <h3 id="issue-selection-title">Pilih ruang atau pin laporan</h3>
+        <p id="issue-selection-description" class="mu" style="margin:0 0 12px;">Pilih ruang pada denah untuk melihat nama dan kode. Pilih pin untuk membuka ringkasan laporan.</p>
+        <a id="issue-selection-link" href="#" style="display:none;">Lihat laporan</a>
+      </div>
+      <hr style="border:0; border-top:1px solid var(--ln); margin:14px 0;">
+      <h3>Ruang &amp; fasilitas</h3>
+      <div id="issue-room-list" class="floor-room-list"></div>
+    </aside>
+  </div>
+  <p id="issue-map-message" class="mu" role="status" style="margin:10px 0 0;"></p>
+</section>
+
+<!-- DAFTAR FEED KARTU LAPORAN -->
+<div style="display:flex; flex-direction:column; gap:16px;">
+  {% for l in laporan_list %}
+  <div id="laporan-{{ l.pk }}" class="card card-hover report-card-split">
+
+    <!-- KOLOM KIRI: SEBELUM & SESUDAH -->
+    <div class="report-media-col">
+      <!-- Kotak Sebelum -->
+      {% if l.foto %}
+      <div class="report-slot report-slot-before has-photo" onclick="openLightbox('{{ l.foto.url }}', '{{ l.judul|escapejs }}', 'Sebelum (Pelapor)', '{{ l.lokasi.nama|escapejs }}, {{ l.lokasi.gedung|escapejs }}', '{% url 'detail' l.pk %}')" title="Klik untuk memperbesar foto sebelum">
+        <span class="report-slot-pill">Sebelum</span>
+        <img src="{{ l.foto.url }}" alt="Sebelum: {{ l.judul }}" class="photo-thumb">
+        <div class="photo-hover-zoom"><span>Perbesar</span></div>
+      </div>
+      {% else %}
+      <div class="report-slot report-slot-before" title="Belum ada foto kondisi awal">
+        <span class="report-slot-pill">Sebelum</span>
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      </div>
+      {% endif %}
+
+      <!-- Kotak Sesudah -->
+      {% if l.foto_perbaikan %}
+      <div class="report-slot report-slot-after has-photo" onclick="openLightbox('{{ l.foto_perbaikan.url }}', '{{ l.judul|escapejs }}', 'Sesudah (Hasil Perbaikan)', '{{ l.lokasi.nama|escapejs }}, {{ l.lokasi.gedung|escapejs }}', '{% url 'detail' l.pk %}')" title="Klik untuk memperbesar foto sesudah">
+        <span class="report-slot-pill">Sesudah</span>
+        <img src="{{ l.foto_perbaikan.url }}" alt="Sesudah: {{ l.judul }}" class="photo-thumb">
+        <div class="photo-hover-zoom"><span>Perbesar</span></div>
+      </div>
+      {% else %}
+      <div class="report-slot report-slot-after" title="Belum ada foto hasil perbaikan">
+        <span class="report-slot-pill">Sesudah</span>
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- KOLOM KANAN: DETAIL LAPORAN -->
+    <div class="report-content-col">
+      <!-- Baris Atas: Kategori Uppercase & Badges -->
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+        <span style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--mu);">
+          {{ l.get_kategori_display }}
+        </span>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <span class="pill skor" data-card-skor="{{ l.pk }}" style="font-size:11px; background:#09090B; color:#FFFFFF; border-color:rgba(255,255,255,0.16);">Skor {{ l.skor }}</span>
+          <span class="badge urgensi-{{ l.urgensi }}" style="border-radius:999px; padding:4px 10px;">Urgensi {{ l.get_urgensi_display }}</span>
+          <span class="pill s-{{ l.status }}" style="font-size:11px;">{{ l.get_status_display }}</span>
+        </div>
+      </div>
+
+      <!-- Judul -->
+      <h3 style="margin:2px 0 8px; font-size:19px; font-weight:800; line-height:1.3; letter-spacing:-0.015em;">
+        <a href="{% url 'detail' l.pk %}" class="feed-card-title">{{ l.judul }}</a>
+      </h3>
+
+      <!-- Lokasi, Pelapor, Waktu -->
+      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:10px; font-size:13px; color:var(--mu);">
+        <span style="display:inline-flex; align-items:center; gap:4px;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          <strong style="color:var(--ink);">{{ l.lokasi.nama }}</strong>
+          <span>{{ l.lokasi.gedung }}</span>
+        </span>
+        <span>&bull;</span>
+        <span>{{ l|pelapor_untuk:user }}</span>
+        <span>&bull;</span>
+        <span>{{ l.dibuat|date:"d M Y, H:i" }}</span>
+        {% if l.target_selesai %}
+        <span>&bull;</span>
+        <strong style="color:var(--ink);">Target: {{ l.target_selesai|date:"d M Y" }}</strong>
+        {% endif %}
+      </div>
+
+      <!-- Deskripsi -->
+      <p style="margin:0; font-size:14px; color:var(--ink-secondary); opacity:0.9; line-height:1.55;">
+        {{ l.deskripsi|truncatechars:190 }}
+      </p>
+
+      <!-- Update Petugas -->
+      {% if l.catatan_perbaikan %}
+      <div class="report-staff-update">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-top:2px;"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+        <div>
+          <strong style="color:#10B981;">Update petugas:</strong> {{ l.catatan_perbaikan }}{% if l.petugas %} <span style="opacity:0.75;">(oleh {{ l.petugas.username }})</span>{% endif %}
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Baris Aksi Bawah -->
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:auto; padding-top:14px; border-top:1px solid var(--ln); margin-top:16px;">
+        <div style="display:flex; gap:10px; align-items:center;">
+          {% if user.is_authenticated %}
+          <form method="post" action="{% url 'dukung' l.pk %}" data-ajax-dukung="feed" data-laporan-pk="{{ l.pk }}" data-no-loading="1" style="margin:0;">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}#laporan-{{ l.pk }}">
+            <button type="submit" class="btn sm {% if l.id in supported_ids %}btn-lime{% else %}alt{% endif %}" style="height:36px; padding:0 14px; border-radius:10px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px; margin-right:4px;"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h3"/><path d="M10 22h7.5"/></svg>
+              <span data-dukung-label>{% if l.id in supported_ids %}Didukung &middot; {{ l.pendukung.count }}{% else %}Dukung &middot; {{ l.pendukung.count }}{% endif %}</span>
+            </button>
+          </form>
+          {% else %}
+          <a href="{% url 'login' %}" class="btn sm alt" style="height:36px; padding:0 14px; border-radius:10px;" title="Masuk untuk mendukung laporan">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px; margin-right:4px;"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h3"/><path d="M10 22h7.5"/></svg>
+            Dukung &middot; {{ l.pendukung.count }}
+          </a>
+          {% endif %}
+
+          <a href="{% url 'detail' l.pk %}#komentar" class="btn sm alt" style="height:36px; padding:0 14px; border-radius:10px; color:var(--ink-secondary);">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px; margin-right:4px;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            {{ l.komentar.count }} Tanggapan
+          </a>
+        </div>
+
+        <a href="{% url 'detail' l.pk %}" class="report-detail-link">
+          Lihat perkembangan &rarr;
+        </a>
+      </div>
+    </div>
+
+  </div>
+  {% empty %}
+  <div class="card" style="text-align:center; padding:48px 24px;">
+    <div style="margin-bottom:14px; color:var(--mu);">
+      <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+    </div>
+    <h3 style="margin:0 0 8px; font-size:18px; color:var(--ink);">Belum ada laporan di bagian ini</h3>
+    <p class="mu" style="margin:0 0 20px; font-size:14px;">Tidak ditemukan laporan yang sesuai dengan tab, kategori, atau kata kunci pencarian Anda.</p>
+    <div style="display:flex; gap:10px; justify-content:center;">
+      <a href="{% url 'buat' %}" class="btn sm">Buat Laporan Baru</a>
+      <a href="{% url 'daftar_laporan' %}" class="btn sm alt">Tampilkan Semua Laporan</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% if page_obj and page_obj.paginator.num_pages > 1 %}
+<nav class="pagination-bar" aria-label="Navigasi Halaman Laporan">
+  <span class="mu" style="font-size:13px;">
+    Halaman <strong style="color:var(--ink);">{{ page_obj.number }}</strong> dari <strong style="color:var(--ink);">{{ page_obj.paginator.num_pages }}</strong> ({{ total_hasil }} laporan)
+  </span>
+  <div class="pagination-links">
+    {% if page_obj.has_previous %}
+    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if kategori %}&kategori={{ kategori }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}{% if q %}&q={{ q }}{% endif %}#daftar-laporan">&larr; Sebelumnya</a>
+    {% endif %}
+    {% for num in page_obj.paginator.page_range %}
+      {% if num == page_obj.number %}
+      <span class="page-link active">{{ num }}</span>
+      {% elif num >= page_obj.number|add:'-2' and num <= page_obj.number|add:'2' %}
+      <a class="page-link" href="?page={{ num }}{% if kategori %}&kategori={{ kategori }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}{% if q %}&q={{ q }}{% endif %}#daftar-laporan">{{ num }}</a>
+      {% endif %}
+    {% endfor %}
+    {% if page_obj.has_next %}
+    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if kategori %}&kategori={{ kategori }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}{% if q %}&q={{ q }}{% endif %}#daftar-laporan">Berikutnya &rarr;</a>
+    {% endif %}
+  </div>
+</nav>
+{% endif %}
+{% endif %}
+
+<!-- LIGHTBOX MODAL UNTUK PREVIEW FOTO PENUH (GLASSMORPHISM) -->
+<div id="photoLightbox" class="lightbox-modal" onclick="closeLightbox(event)">
+  <div class="lightbox-content" onclick="event.stopPropagation()">
+    <div class="lightbox-header">
+      <div>
+        <span id="lightboxBadge" class="lightbox-badge">Kondisi Awal</span>
+        <h3 id="lightboxTitle" style="margin:4px 0 0; font-size:16px; color:#FFFFFF; font-weight:700;">Judul Laporan</h3>
+        <p id="lightboxLocation" style="margin:3px 0 0; font-size:13px; color:#94A3B8; display:flex; align-items:center; gap:4px;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span id="lightboxLocationText">Lokasi</span>
+        </p>
+      </div>
+      <button type="button" class="lightbox-close" onclick="closeLightbox()" title="Tutup (Esc)">✕</button>
+    </div>
+    <div class="lightbox-body">
+      <img id="lightboxImg" src="" alt="Preview Foto Dokumentasi Fasilitas">
+    </div>
+    <div class="lightbox-footer">
+      <span style="font-size:12px; color:#94A3B8;">Tip: Klik di luar jendela atau tekan tombol <kbd style="background:rgba(255,255,255,0.15); color:#FFFFFF; padding:2px 6px; border-radius:4px; font-size:11px;">Esc</kbd> untuk menutup</span>
+      <a id="lightboxDetailBtn" href="#" class="btn btn-lime sm" style="text-decoration:none; padding:8px 18px; font-weight:800;">Lihat Detail Laporan Lengkap →</a>
+    </div>
+  </div>
+</div>
+
+<script>
+function openLightbox(imgSrc, title, badge, location, detailUrl) {
+  const modal = document.getElementById('photoLightbox');
+  const img = document.getElementById('lightboxImg');
+  const badgeElem = document.getElementById('lightboxBadge');
+  
+  img.src = imgSrc;
+  document.getElementById('lightboxTitle').innerText = title;
+  badgeElem.innerText = badge;
+  const locElem = document.getElementById('lightboxLocationText');
+  if (locElem) {
+    locElem.innerText = location;
+  }
+  document.getElementById('lightboxDetailBtn').href = detailUrl;
+
+  if (badge.includes('Perbaikan')) {
+    badgeElem.style.background = '#ECFDF5';
+    badgeElem.style.color = '#065F46';
+    badgeElem.style.border = '1px solid #A7F3D0';
+  } else {
+    badgeElem.style.background = '#FEE2E2';
+    badgeElem.style.color = '#991B1B';
+    badgeElem.style.border = '1px solid #FECACA';
+  }
+
+  modal.classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeLightbox(event) {
+  if (event && event.target && event.target !== document.getElementById('photoLightbox') && !event.target.classList.contains('lightbox-close')) {
+    return;
+  }
+  const modal = document.getElementById('photoLightbox');
+  modal.classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    closeLightbox();
+  }
+});
+</script>
+<script src="{% static 'laporan/maps/floor-plans.js' %}"></script>
+{{ map_reports|json_script:"issue-map-data" }}
+<script>
+  (function () {
+    const svg = document.getElementById("issues-map");
+    if (!svg || !window.LaporFasilFloorPlans) return;
+    const reports = JSON.parse(document.getElementById("issue-map-data").textContent);
+    const floorTabs = Array.from(document.querySelectorAll("#issues-floor-tabs [data-floor]"));
+    const countElement = document.getElementById("issue-map-count");
+    const messageElement = document.getElementById("issue-map-message");
+    const roomList = document.getElementById("issue-room-list");
+    const roomSearch = document.getElementById("issue-room-search");
+    const selectionTitle = document.getElementById("issue-selection-title");
+    const selectionDescription = document.getElementById("issue-selection-description");
+    const selectionLink = document.getElementById("issue-selection-link");
+    let zoom = 1;
+    let activeFloor = floorTabs.length ? floorTabs[0].dataset.floor : "D";
+    let activeRooms = [];
+
+    function selectRoom(room) {
+      const needle = room.name.toLocaleLowerCase();
+      const matched = reports.filter(function (report) {
+        return report.floor === activeFloor && (
+          report.lokasi.toLocaleLowerCase().indexOf(needle) !== -1 ||
+          report.judul.toLocaleLowerCase().indexOf(needle) !== -1
+        );
+      });
+      selectionTitle.textContent = room.name;
+      selectionDescription.textContent = "Kode ruang: " + room.id + " · " + matched.length + " laporan terpin cocok di ruang ini.";
+      selectionLink.href = "?q=" + encodeURIComponent(room.name) + "#daftar-laporan";
+      selectionLink.textContent = "Filter laporan di ruang ini →";
+      selectionLink.style.display = "inline";
+      svg.querySelectorAll(".floor-room").forEach(function (group) {
+        group.classList.toggle("search-match", group.getAttribute("data-room-id") === room.id);
+      });
+    }
+
+    function applySearch() {
+      const query = roomSearch.value.trim().toLocaleLowerCase();
+      const visibleRooms = activeRooms.filter(function (room) {
+        return room.name.trim() &&
+          (room.name + " " + room.id).toLocaleLowerCase().indexOf(query) !== -1;
+      });
+      svg.querySelectorAll(".floor-room").forEach(function (group) {
+        const searchable = (group.getAttribute("data-room-name") + " " + group.getAttribute("data-room-id"))
+          .toLocaleLowerCase();
+        const matches = !query || searchable.indexOf(query) !== -1;
+        group.classList.toggle("search-dim", Boolean(query) && !matches);
+        group.classList.toggle("search-match", Boolean(query) && matches);
+      });
+      roomList.replaceChildren();
+      visibleRooms.forEach(function (room) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = room.name + " · " + room.id;
+        button.addEventListener("click", function () { selectRoom(room); });
+        roomList.appendChild(button);
+      });
+      if (!visibleRooms.length) {
+        const empty = document.createElement("p");
+        empty.className = "mu";
+        empty.textContent = "Ruang tidak ditemukan.";
+        roomList.appendChild(empty);
+      }
+    }
+
+    function showFloor(floor) {
+      zoom = 1;
+      activeFloor = floor;
+      floorTabs.forEach(function (tab) {
+        tab.setAttribute("aria-selected", String(tab.dataset.floor === floor));
+      });
+      const floorReports = reports.filter(function (report) { return report.floor === floor; });
+      const activeTab = floorTabs.find(function (tab) { return tab.dataset.floor === floor; });
+      const floorLabel = activeTab.textContent.trim();
+      countElement.textContent = floorReports.length + " laporan memiliki pin di " + floorLabel +
+        " · " + window.LaporFasilFloorPlans.floorNames[floor] + ".";
+      messageElement.textContent = floorReports.length
+        ? ""
+        : "Belum ada pin laporan di lantai ini. Pelapor dapat menambahkan pin saat membuat laporan.";
+      const result = window.LaporFasilFloorPlans.render(svg, floor, floorReports, null, function (report) {
+        selectionTitle.textContent = report.judul;
+        selectionDescription.textContent = report.lokasi + " · Status: " + report.status;
+        selectionLink.href = report.url;
+        selectionLink.textContent = "Lihat laporan";
+        selectionLink.style.display = "inline";
+      });
+      activeRooms = result.rooms;
+      svg.style.width = "100%";
+      roomSearch.value = "";
+      selectionTitle.textContent = "Pilih ruang atau pin laporan";
+      selectionDescription.textContent = "Pilih ruang pada denah untuk melihat nama dan kode. Pilih pin untuk membuka ringkasan laporan.";
+      selectionLink.style.display = "none";
+      applySearch();
+    }
+
+    floorTabs.forEach(function (tab) {
+      tab.addEventListener("click", function () { showFloor(tab.dataset.floor); });
+    });
+    svg.addEventListener("floorroomselect", function (event) { selectRoom(event.detail); });
+    roomSearch.addEventListener("input", applySearch);
+    document.querySelectorAll("[data-map-zoom]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        zoom = Math.max(.75, Math.min(2, zoom + Number(button.dataset.mapZoom) * .25));
+        svg.style.width = (zoom * 100) + "%";
+      });
+    });
+    if (floorTabs.length) showFloor(floorTabs[0].dataset.floor);
+  })();
+
+  (function () {
+    const forms = document.querySelectorAll('form[data-ajax-dukung="feed"]');
+    if (!forms.length) return;
+    let toastEl = null;
+    let toastTimer = null;
+    function showToast(text) {
+      if (!toastEl) {
+        toastEl = document.createElement("div");
+        toastEl.setAttribute("role", "status");
+        toastEl.style.cssText =
+          "position:fixed;right:20px;bottom:84px;z-index:9999;max-width:340px;padding:11px 16px;" +
+          "border-radius:12px;background:var(--surface);color:var(--ink);border:1px solid var(--primary-border);" +
+          "box-shadow:var(--shadow-md);font-size:13px;font-weight:600;transition:opacity 0.2s ease;";
+        document.body.appendChild(toastEl);
+      }
+      toastEl.textContent = text;
+      toastEl.style.opacity = "1";
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () {
+        if (toastEl) toastEl.style.opacity = "0";
+      }, 2400);
+    }
+
+    forms.forEach(function (form) {
+      form.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        const btn = form.querySelector("button[type='submit']");
+        const label = form.querySelector("[data-dukung-label]");
+        const pk = form.dataset.laporanPk;
+        const skorBadge = pk ? document.querySelector('[data-card-skor="' + pk + '"]') : null;
+        if (btn) btn.disabled = true;
+        try {
+          const res = await fetch(form.action, {
+            method: "POST",
+            body: new FormData(form),
+            headers: { "X-Requested-With": "XMLHttpRequest" },
+            credentials: "same-origin",
+          });
+          if (!res.ok) { form.submit(); return; }
+          const data = await res.json();
+          if (btn) {
+            btn.classList.toggle("btn-lime", data.supported);
+            btn.classList.toggle("alt", !data.supported);
+          }
+          if (label) {
+            label.textContent = (data.supported ? "Didukung · " : "Dukung · ") + data.count;
+          }
+          if (skorBadge && typeof data.skor !== "undefined") {
+            skorBadge.textContent = "Skor " + data.skor;
+          }
+          if (data.message) showToast(data.message);
+        } catch (err) {
+          form.submit();
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      });
+    });
+  })();
+</script>
+{% endblock %}
